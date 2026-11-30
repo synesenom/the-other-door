@@ -20,7 +20,7 @@ package-mode = false
 python = ">=3.12,<3.13"
 requests = ">=2.0,<3.0"
 beautifulsoup4 = ">=4.12,<5.0"
-pydantic = ">=2.14.3,<3.0"
+pydantic = ">=2.14.4,<3.0"
 click = ">=8.5.1,<9.0"
 pypdfium2 = ">=4.30,<6"
 mcp = ">=2.3,<3.0"
@@ -42,7 +42,7 @@ pytest-cov = "*"
 responses = "*"
 genbadge = { extras = ["coverage"], version = "*" }
 pytest-xdist = "*"
-claude-agent-sdk = "0.2.182"
+claude-agent-sdk = "0.2.187"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
