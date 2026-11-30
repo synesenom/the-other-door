@@ -14,9 +14,9 @@ Last checked: 2026-11-30.
 |------|--------|---------|------|
 | jobindex | ✅ | 2026-11-30 |  |
 | thehub | ✅ | 2026-11-30 |  |
-| euraxess | ❌ | 2026-11-30 | changed: page2 |
+| euraxess | ✅ | 2026-11-30 |  |
 | globalnyt | ✅ | 2026-11-30 |  |
-| jobbank | ⛔ | 2026-11-30 | not reached 1 run in a row; last ✅ 2026-11-24 |
+| jobbank | ✅ | 2026-11-30 |  |
 | reed | ✅ | 2026-11-30 |  |
 | jobs_ac_uk | ✅ | 2026-11-30 |  |
 | nhs_jobs | ✅ | 2026-11-30 |  |
@@ -24,7 +24,7 @@ Last checked: 2026-11-30.
 | arbetsformedlingen | ✅ | 2026-11-30 |  |
 | francetravail | ❌ | 2026-11-30 | changed: listing, page2 |
 | choisirleservicepublic | ✅ | 2026-11-30 |  |
-| kozigallas | ⛔ | 2026-11-30 | not reached 1 run in a row; last ✅ 2026-11-24 |
+| kozigallas | ✅ | 2026-11-30 |  |
 | workable | ✅ | 2026-11-30 |  |
 | reliefweb | ✅ | 2026-11-30 |  |
 
@@ -75,11 +75,11 @@ Last checked: 2026-11-30.
 
 | Name | Status | Checked | Note |
 |------|--------|---------|------|
-| linkedin | ✅ | 2026-11-24 |  |
-| profession | ✅ | 2026-11-24 |  |
-| hellowork | ✅ | 2026-11-24 |  |
-| jobbsafari | ✅ | 2026-11-24 |  |
-| wikidata | ⛔ | 2026-11-30 | not reached 1 run in a row; last ✅ 2026-11-24 |
+| linkedin | ✅ | 2026-11-30 |  |
+| profession | ✅ | 2026-11-30 |  |
+| hellowork | ✅ | 2026-11-30 |  |
+| jobbsafari | ✅ | 2026-11-30 |  |
+| wikidata | ⛔ | 2026-11-30 | not reached 2 runs in a row; last ✅ 2026-11-24 |
 
 ## Matcher
 
