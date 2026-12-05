@@ -18,6 +18,18 @@ function sweep(folder: string): void {
   }
 }
 
+/** The processes whose program or command line names `folder`: the app's, or the uninstaller's temporary copy (`_?=folder`). */
+function holders(folder: string): string {
+  const f = folder.replace(/'/g, "''")
+  try {
+    return execFileSync('powershell', ['-NoProfile', '-Command',
+      `Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*${f}*' -or $_.ExecutablePath -like '${f}*' } | ForEach-Object { "$($_.ProcessId) $($_.CommandLine)" }`],
+    { encoding: 'utf8', timeout: 60_000 }).trim().replace(/\r?\n/g, ' | ')
+  } catch {
+    return ''
+  }
+}
+
 export default function teardown(): void {
   endRun()
   if (!existsSync(STATE)) return
@@ -33,6 +45,7 @@ export default function teardown(): void {
   removeInstall(plan, scratch, process.platform, {
     run: (argv) => void execFileSync(argv[0]!, argv.slice(1), { stdio: 'inherit' }),
     exists: present,
+    holders,
     wait: (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms),
     rm: (path) => rmSync(path, { recursive: true, force: true, maxRetries: 3 }),
   })
