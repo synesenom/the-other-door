@@ -403,6 +403,47 @@ def test_status_summary_answers_while_find_jobs_is_running(tmp_path, monkeypatch
     assert live["site"] == "jobindex"
 
 
+def test_a_read_only_tool_answers_while_a_writing_sync_tool_runs_and_writers_queue(monkeypatch):
+    """The app sends many calls at once: readers must not wait behind a slow writer, writers still go one by one."""
+    import threading
+
+    release = threading.Event()
+    started = threading.Event()
+    order = []
+
+    def slow_reviewed(**kw):
+        order.append("reviewed start")
+        started.set()
+        release.wait(5)
+        order.append("reviewed end")
+        return {"reviewed_at": "x"}
+
+    def seen(job_id, **kw):
+        order.append("seen")
+        return {"job_id": job_id}
+
+    monkeypatch.setattr(status_cmd, "_mark_reviewed_core", slow_reviewed)
+    monkeypatch.setattr(status_cmd, "_mark_seen_core", seen)
+    assert "phone_status" in server.READ_ONLY_TOOLS and "mark_seen" in server.WRITING_TOOLS
+
+    async def scenario():
+        async with Client(door_mcp) as client:
+            writer = asyncio.create_task(client.call_tool("mark_reviewed", {}))
+            second_writer = asyncio.create_task(client.call_tool("mark_seen", {"job_id": "a"}))
+            await asyncio.get_running_loop().run_in_executor(None, started.wait, 5)
+            reader = await asyncio.wait_for(client.call_tool("phone_status", {}), 3)  # answers at once
+            await asyncio.sleep(0.2)
+            assert order == ["reviewed start"]  # the second writer waits for the first
+            release.set()
+            await writer
+            await second_writer
+            return reader
+
+    reader = asyncio.run(scenario())
+    assert not reader.is_error
+    assert order == ["reviewed start", "reviewed end", "seen"]
+
+
 def test_progress_bridge_swallows_client_errors(monkeypatch):
     from door.core import progress
 
@@ -882,3 +923,69 @@ def test_two_writing_calls_at_once_do_not_refuse_each_other(tmp_path, monkeypatc
 
     results = asyncio.run(scenario())
     assert [json.loads(r.content[0].text) for r in results] == [{"job_id": "a"}, {"job_id": "b"}]
+
+
+def _blocked_core(started, release, answer):
+    def core(*a, **kw):
+        started.set()
+        release.wait(5)
+        return answer
+
+    return core
+
+
+async def _answers_while_blocked(started, release, slow_call, fast_call):
+    """Start `slow_call` (it blocks in its core), then `fast_call` must answer within 3 s."""
+    async with Client(door_mcp) as client:
+        slow = asyncio.create_task(client.call_tool(*slow_call))
+        await asyncio.get_running_loop().run_in_executor(None, started.wait, 5)
+        try:
+            await asyncio.wait_for(client.call_tool(*fast_call), 3)
+        finally:
+            release.set()
+            await slow
+
+
+def test_a_slow_reader_does_not_hold_back_another_reader(monkeypatch):
+    import threading
+
+    started, release = threading.Event(), threading.Event()
+    monkeypatch.setattr(status_cmd, "_status_summary_core", _blocked_core(started, release, {"ok": 1}))
+    asyncio.run(_answers_while_blocked(started, release, ("status_summary", {}), ("phone_status", {})))
+
+
+def test_a_doctor_without_probe_holds_back_no_writer(monkeypatch):
+    import threading
+
+    from door.commands import setup as setup_cmd
+
+    started, release = threading.Event(), threading.Event()
+    monkeypatch.setattr(setup_cmd, "_doctor_core", _blocked_core(started, release, {"ok": True, "checks": []}))
+    monkeypatch.setattr(status_cmd, "_mark_seen_core", lambda job_id, **kw: {"job_id": job_id})
+    asyncio.run(_answers_while_blocked(started, release, ("doctor", {"quick": True}), ("mark_seen", {"job_id": "a"})))
+
+
+def test_a_doctor_with_probe_still_queues_with_the_writers(monkeypatch):
+    import threading
+
+    from door.commands import setup as setup_cmd
+
+    started, release = threading.Event(), threading.Event()
+    monkeypatch.setattr(setup_cmd, "_doctor_core", _blocked_core(started, release, {"ok": True, "checks": []}))
+    monkeypatch.setattr(status_cmd, "_mark_seen_core", lambda job_id, **kw: {"job_id": job_id})
+    assert asyncio.run(_mark_seen_waits_behind_probe_doctor(started, release)) is True
+
+
+async def _mark_seen_waits_behind_probe_doctor(started, release):
+    async with Client(door_mcp) as client:
+        slow = asyncio.create_task(client.call_tool("doctor", {"probe": True}))
+        await asyncio.get_running_loop().run_in_executor(None, started.wait, 5)
+        waited = False
+        try:
+            await asyncio.wait_for(client.call_tool("mark_seen", {"job_id": "a"}), 0.5)
+        except asyncio.TimeoutError:
+            waited = True
+        finally:
+            release.set()
+            await slow
+        return waited

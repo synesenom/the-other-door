@@ -36,7 +36,8 @@ reports (`door.core.progress`) go to the client as MCP progress
 notifications (`ctx.report_progress`). The loop being free also means
 `status_summary` answers during a run, with an `in_progress` block. Only one
 of the two runs at a time; a second call comes back as an error at once.
-The other (sync) tools queue and run one at a time, as before mcp 2.x ran them in threads.
+The other (sync) tools that write queue and run one at a time; the read-only ones
+(`READ_ONLY_TOOLS`) and a `doctor` without `probe` run at once, side by side.
 stdout is the JSON-RPC stream, so nothing under `src/door/` prints.
 
 Run directly for the `stdio` transport (the shape Claude Code's `.mcp.json`
@@ -207,7 +208,7 @@ class _DoorMCP(MCPServer):
             return CallToolResult(content=[TextContent(type="text", text=json.dumps({"error": refusal}, indent=2))])
         self._refuse_unknown_arguments(name, arguments)  # the caller fixes it from the refusal: not a failure to log
         try:
-            async with self._one_at_a_time(name):
+            async with self._one_at_a_time(name, arguments):
                 result = await super().call_tool(name, arguments, context)
         except Exception as exc:
             problem_log.crash(f"tool {name}", exc.__cause__ or exc)  # MCPServer wraps it
@@ -221,11 +222,13 @@ class _DoorMCP(MCPServer):
             result = await asyncio.to_thread(_answer_for_chat, name, result)
         return _answer_for_phone(name, result) if _runs["phone"] else result
 
-    def _one_at_a_time(self, name):
+    def _one_at_a_time(self, name, arguments):
         """mcp 2.x runs a sync tool in a thread; 1.x ran them on the loop, one after another. The writing tools take
-        the ledger lock and refuse each other, so sync tools queue here; async ones (a run, a build) stay free."""
+        the ledger lock and refuse each other, so they queue here; the read-only ones (a screen sends many at once,
+        some slow on a cold disk), a `doctor` without `probe` (it saves nothing) and the async ones (a run, a
+        build) stay free."""
         tool = self._tool_manager.get_tool(name)
-        if tool is None or tool.is_async:
+        if tool is None or tool.is_async or name in READ_ONLY_TOOLS or (name == "doctor" and not (arguments or {}).get("probe")):
             return contextlib.nullcontext()
         return _loop_lock("sync")
 
@@ -311,6 +314,7 @@ CLI_ONLY_COMMANDS = ("serve start", "serve pair", "serve devices", "serve unpair
 # Every tool, once: the ones that only read (what `ask` may hand its model, `commands/ask.ASK_TOOLS`)
 # and the ones that can write profile/, jobs/ or elsewhere, or act on the computer (doctor saves drift
 # probes; keywords and market can save; show opens the PDF viewer and renders page images). A new tool goes in one of the two; a test fails until it does.
+# Being in READ_ONLY_TOOLS also means a sync tool runs without the queue (`_DoorMCP._one_at_a_time`): it must never write.
 READ_ONLY_TOOLS = frozenset({
     "status_summary", "list_matches", "show_profile", "query_jobs", "list_companies", "why_company", "ask", "job_result", "phone_status", "suggest_titles", "infer_basics", "preview_matches",
     "list_stories", "draft_stories",
