@@ -58,6 +58,7 @@ jobs:
         include:
           - { os: macos-15, name: macos-arm64 }
           - { os: windows-latest, name: windows-x64 }
+          - { os: windows-11-arm, name: windows-arm64 }
           - { os: ubuntu-latest, name: linux-x64 }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
@@ -107,10 +108,12 @@ jobs:
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          # the ARM64 installer is built with its own flag (and takes its own name from electron-builder.config.cjs)
+          EB_ARCH: ${{ matrix.name == 'windows-arm64' && '--arm64' || '' }}
         run: |
           [ -n "$CSC_LINK" ] || unset CSC_LINK CSC_KEY_PASSWORD
           npm run build && npm run build:web
-          npx electron-builder --config electron-builder.config.cjs --publish never
+          npx electron-builder --config electron-builder.config.cjs --publish never $EB_ARCH
           # What the release gets: the .dmg and .deb under names a person reads (dist/ keeps the build's names for
           # the tests below); the Windows installer and the AppImage already carry their human names, so the
           # manifests name the uploaded files themselves; the update files (manifests, mac .zip, blockmaps) as built.
@@ -136,6 +139,12 @@ jobs:
             expected=("The-other-door-$version-Mac-Apple-silicon.dmg" "the-other-door-$version-mac-arm64.zip" "the-other-door-$version-mac-arm64.zip.blockmap")
             [ -f dist/latest-mac.yml ] || { echo "missing dist/latest-mac.yml" >&2; exit 1; }
           fi
+          if [ "${{ matrix.name }}" = windows-arm64 ]; then
+            # Windows has one latest.yml for both installers: the x64 and the ARM64 build each write their own, the
+            # `manifest` job merges them (scripts/merge-update-manifests.cjs) once both are uploaded
+            mv upload/latest.yml upload/latest-windows-arm64.yml
+            expected=("The-other-door-$version-Windows-arm64.exe" "The-other-door-$version-Windows-arm64.exe.blockmap" latest-windows-arm64.yml)
+          fi
           for f in "${expected[@]}"; do
             [ -f "upload/$f" ] || { echo "missing from the release upload: $f" >&2; exit 1; }
           done
@@ -160,7 +169,7 @@ jobs:
         run: |
           case "$RUNNER_OS" in
             macOS)   DOOR_INSTALLER="$(ls dist/the-other-door-*-mac-*.dmg)" npm run test:install ;;
-            Windows) DOOR_INSTALLER="$(ls dist/The-other-door-*-Windows.exe)" npm run test:install ;;
+            Windows) DOOR_INSTALLER="$(ls dist/The-other-door-*-Windows*.exe)" npm run test:install ;;   # the one this runner built, x64 or ARM64
             Linux)   sudo apt-get update -qq && sudo apt-get install -y -qq libfuse2t64   # an AppImage needs FUSE 2 (docs/manual-app.md)
                      DOOR_INSTALLER="$(ls dist/The-other-door-*-Linux.AppImage)" xvfb-run -a npm run test:install
                      DOOR_INSTALLER="$(ls dist/the-other-door-*.deb)" DOOR_INSTALLER_KIND=deb xvfb-run -a npm run test:install ;;
@@ -175,7 +184,54 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
-  # Windows on ARM (a Surface Pro 11): the release's x64 installer, emulated, as such a user installs it (#18).
+  # Windows has one latest.yml (electron-updater reads it on every architecture and takes the .exe with its own
+  # architecture in the name, else the first): both installers' manifests merged, the x64 one first.
+  manifest:
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: The two manifests of a dry run
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/download-artifact@v8
+        with:
+          pattern: dry-run-windows-*
+          path: manifests
+
+      - name: The two manifests of the draft release
+        if: github.event_name == 'push'
+        run: gh release download "$GITHUB_REF_NAME" --pattern 'latest.yml' --pattern 'latest-windows-arm64.yml' --dir manifests/draft
+
+      - name: Merge them
+        run: |
+          mkdir -p merged
+          x64="$(find manifests -name latest.yml | head -1)"
+          arm64="$(find manifests -name latest-windows-arm64.yml | head -1)"
+          node app/scripts/merge-update-manifests.cjs "$x64" "$arm64" > merged/latest.yml
+          cat merged/latest.yml
+          grep -q 'Windows-arm64.exe' merged/latest.yml
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            gh release upload "$GITHUB_REF_NAME" merged/latest.yml --clobber
+            gh release delete-asset "$GITHUB_REF_NAME" latest-windows-arm64.yml --yes
+          fi
+
+      - name: Keep the merged manifest of the dry run
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v7
+        with:
+          name: dry-run-windows-manifest
+          path: merged/latest.yml
+          retention-days: 14
+
+  # Windows on ARM (a Surface Pro 11): the release's x64 installer, emulated, as an ARM install of an earlier version
+  # keeps getting it (the ARM64 installer is installed natively by the `build` job above) (#18).
   install-windows-arm:
     needs: build
     runs-on: windows-11-arm

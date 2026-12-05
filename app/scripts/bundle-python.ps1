@@ -1,7 +1,7 @@
-# Windows twin of bundle-python.sh (#355, #223): builds app\resources\ for x64 Windows.
+# Windows twin of bundle-python.sh (#355, #223): builds app\resources\ for the machine it runs on, x64 or ARM64 Windows (no cross-building).
 #   python\   python-build-standalone 3.12 (python.exe at its root) with door's locked packages, by hash, wheels only
 #   door\   src\ (the prompts in src\door\prompts\ with it) and profile.example\, as in a checkout
-#   bin\      chromium\ (the Chromium headless shell that prints CVs, #165; win64 also runs on Windows on ARM)
+#   bin\      chromium\ (the Chromium headless shell that prints CVs, #165; Chrome for Testing has no Windows ARM build: win64, emulated, on ARM too)
 # Pinned in scripts\bundle.lock.json; downloads cached in app\.bundle-cache\ (DOOR_BUNDLE_CACHE).
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -11,8 +11,9 @@ $Repo = Resolve-Path (Join-Path $App '..')
 $Out = Join-Path $App 'resources'
 $Cache = if ($env:DOOR_BUNDLE_CACHE) { $env:DOOR_BUNDLE_CACHE } else { Join-Path $App '.bundle-cache' }
 $Lock = Get-Content (Join-Path $App 'scripts\bundle.lock.json') -Raw | ConvertFrom-Json
-$Triple = 'x86_64-pc-windows-msvc'
-if ($env:PROCESSOR_ARCHITECTURE -ne 'AMD64') { throw "bundle-python.ps1: only x64 Windows is packaged (quickjs has no arm64 wheel)" }
+$Arm = $env:PROCESSOR_ARCHITECTURE -eq 'ARM64'
+$Triple = if ($Arm) { 'aarch64-pc-windows-msvc' } else { 'x86_64-pc-windows-msvc' }
+if (-not $Arm -and $env:PROCESSOR_ARCHITECTURE -ne 'AMD64') { throw "bundle-python.ps1: only x64 and ARM64 Windows are packaged" }
 
 function Fetch([string]$Url, [string]$Want) {
   New-Item -ItemType Directory -Force -Path $Cache | Out-Null
@@ -38,7 +39,11 @@ $Python = Join-Path $Out 'python\python.exe'
 
 # 2. door's packages, from poetry.lock's main group, by hash, wheels only
 $Req = Join-Path $Cache 'requirements.txt'
-& $Python (Join-Path $App 'scripts\lock_requirements.py') (Join-Path $Repo 'poetry.lock') | Set-Content -Encoding utf8 $Req
+$Lines = & $Python (Join-Path $App 'scripts\lock_requirements.py') (Join-Path $Repo 'poetry.lock')
+# quickjs (The Hub's page reader) has no Windows ARM wheel and its sdist builds only with MinGW-w64: left out on ARM,
+# where The Hub then reports an error on each run (thehub.py imports it when it reads a page)
+if ($Arm) { $Lines = $Lines | Where-Object { $_ -notmatch '^quickjs==' } }
+$Lines | Set-Content -Encoding utf8 $Req
 $env:PIP_CACHE_DIR = Join-Path $Cache 'pip'
 & $Python -s -m pip install --quiet --disable-pip-version-check --no-deps --require-hashes --only-binary=:all: --no-compile -r $Req
 if ($LASTEXITCODE -ne 0) { throw 'pip install failed' }

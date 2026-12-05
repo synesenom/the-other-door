@@ -30,10 +30,19 @@ def test_the_release_runs_the_unit_tests_off_linux():
     assert runs
 
 
-def test_windows_on_arm_starts_once_the_installer_is_built():
-    """The ARM install test waits for the installer, not for the x64 install tests (the slowest PR path)."""
-    jobs = _load("package-windows.yml")["jobs"]
-    assert jobs["windows-arm"]["needs"] == jobs["windows"]["needs"] == "build"
+def test_windows_on_arm_builds_and_installs_its_own_installer():
+    """The native ARM64 installer is built on an ARM runner, not taken from the x64 build (#18)."""
+    arm = _load("package-windows.yml")["jobs"]["windows-arm64"]
+    assert arm["runs-on"] == "windows-11-arm" and "needs" not in arm
+    runs = " ".join(str(s.get("run", "")) for s in arm["steps"])
+    assert "npm run package -- --arm64" in runs and "test:install" in runs and "test:package" in runs
+
+
+def test_the_release_builds_the_arm_installer_and_merges_the_two_windows_manifests():
+    jobs = _load("release.yml")["jobs"]
+    rows = {row["name"]: row["os"] for row in jobs["build"]["strategy"]["matrix"]["include"]}
+    assert rows["windows-arm64"] == "windows-11-arm"
+    assert jobs["manifest"]["needs"] == "build"
 
 
 def test_every_packaging_check_still_runs_on_each_platform():
@@ -42,6 +51,5 @@ def test_every_packaging_check_still_runs_on_each_platform():
         assert "test:install" in runs and "test:package" in runs, name
     jobs = _load("package-windows.yml")["jobs"]
     uploaded = {s["with"]["name"] for s in jobs["build"]["steps"] if "upload-artifact" in str(s.get("uses"))}
-    for name in ("windows", "windows-arm"):
-        downloaded = {s["with"]["name"] for s in jobs[name]["steps"] if "download-artifact" in str(s.get("uses"))}
-        assert downloaded and downloaded <= uploaded, name
+    downloaded = {s["with"]["name"] for s in jobs["windows"]["steps"] if "download-artifact" in str(s.get("uses"))}
+    assert downloaded and downloaded <= uploaded

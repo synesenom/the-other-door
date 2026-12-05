@@ -40,7 +40,7 @@ git tag vX.Y.Z && git push origin main vX.Y.Z
 ```
 
 The workflow refuses a tag that is not the version. The tag run repeats what the dry run did, then uploads to the draft. It takes about 20 minutes; the draft then holds
-`The-other-door-X.Y.Z-Mac-Apple-silicon.dmg`, `-Windows.exe`, `-Linux.AppImage` and `-Debian-Ubuntu.deb`.
+`The-other-door-X.Y.Z-Mac-Apple-silicon.dmg`, `-Windows.exe`, `-Windows-arm64.exe`, `-Linux.AppImage` and `-Debian-Ubuntu.deb`.
 
 After the tag exists (it is pushed, so the tag's code is what was released), save that release's data for the next
 gate: `poetry run python scripts/save_release_data.py X.Y.Z` checks the tag out in a throwaway git worktree, has the
@@ -60,11 +60,12 @@ previous install (`docs/manual-app.md`, "Your data"). Go through every system th
 | System | Installer | Machine |
 |--------|-----------|---------|
 | macOS, Apple silicon | `-Mac-Apple-silicon.dmg` | macOS 13 or later |
-| Windows | `-Windows.exe` | Windows 10 or 11, x64 (on an ARM machine it runs emulated: note it) |
+| Windows, x64 | `-Windows.exe` | Windows 10 or 11, x64 |
+| Windows, ARM | `-Windows-arm64.exe` | Windows 11 on ARM (a Surface Pro 11) |
 | Linux | `-Linux.AppImage` and `-Debian-Ubuntu.deb` | a recent Ubuntu, x64 |
 
 Steps 1 and 3–6 below are also the install test, which `release.yml` runs on every installer of the draft
-and on Windows on ARM (the x64 installer, emulated): a green release run means they passed on each system, on a
+and, on Windows on ARM, the x64 installer too (emulated, what ARM installs of earlier versions keep taking): a green release run means they passed on each system, on a
 test world with a stand-in Claude ([app/README.md](../../app/README.md#the-install-test-639)). Locally it is
 `DOOR_INSTALLER=<the downloaded file> ./scripts/run-test.sh --release`. The first-open warnings of step 1, the
 real sign-in, real scoring and the update stay by hand, on one machine.

@@ -10,6 +10,10 @@
 // macOS app and the .deb only link to the release page. `doorSigned` in the packed package.json tells which.
 const signed = Boolean(process.env.CSC_LINK)
 const notarized = signed && Boolean(process.env.APPLE_TEAM_ID)
+// The Windows ARM64 installer (`electron-builder --arm64`, built on a windows-11-arm runner) has its own name, with
+// `arm64` in it: electron-updater picks the .exe whose name has the machine's architecture in it (and the x64 one,
+// listed first by scripts/merge-update-manifests.cjs, for anything else).
+const windowsArm = process.argv.includes('--arm64')
 
 module.exports = {
   // read by the app at run time: only a signed and notarized macOS build can install an update itself
@@ -43,7 +47,7 @@ module.exports = {
   },
   win: { executableName: 'the-other-door', target: 'nsis' },
   // The names a person downloads are the files themselves: latest.yml / latest-linux.yml name these assets.
-  nsis: { oneClick: true, perMachine: false, deleteAppDataOnUninstall: false, artifactName: 'The-other-door-${version}-Windows.${ext}' },
+  nsis: { oneClick: true, perMachine: false, deleteAppDataOnUninstall: false, artifactName: windowsArm ? 'The-other-door-${version}-Windows-arm64.${ext}' : 'The-other-door-${version}-Windows.${ext}' },
   appImage: { artifactName: 'The-other-door-${version}-Linux.${ext}' },
   linux: {
     executableName: 'the-other-door',

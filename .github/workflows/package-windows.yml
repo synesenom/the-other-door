@@ -4,8 +4,8 @@ name: Package (Windows)
 # silently for this user (no admin), smoke-test the installed app and run the install test on that same install (#168),
 # then uninstall silently: the app goes, the
 # data folder (%APPDATA%\The other door) stays. Runs on pull requests that change the packaging itself, on main for any change to what goes into the app, and by hand (Actions → Package (Windows) → Run workflow); the installer is
-# kept on the run's page for 14 days. The installer is built
-# once; the x64 and the ARM install tests then run side by side, about 10 minutes in all.
+# kept on the run's page for 14 days. The x64 installer is built once and installed on an x64 runner; the native
+# ARM64 installer is built and installed on a windows-11-arm runner, side by side.
 on:
   pull_request:
     paths:
@@ -35,7 +35,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Build the installer once; the x64 and ARM install tests then run side by side (#136).
+  # Build the x64 installer once; its install test then runs on its own runner (#136).
   build:
     runs-on: windows-latest
     timeout-minutes: 60
@@ -151,11 +151,11 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
-  # Windows on ARM (a Surface Pro 11): the x64 installer, emulated, as such a user installs it (#18).
-  windows-arm:
-    needs: build
+  # Windows on ARM (a Surface Pro 11): the native ARM64 installer, built and installed on a windows-11-arm runner (#18).
+  # The x64 installer, emulated, is tried by release.yml only: it is the build that ARM installs of earlier versions keep.
+  windows-arm64:
     runs-on: windows-11-arm
-    timeout-minutes: 60
+    timeout-minutes: 75
     defaults:
       run:
         working-directory: app
@@ -184,14 +184,33 @@ jobs:
         if: steps.modules.outputs.cache-hit != 'true'
         run: npm ci
 
-      - uses: actions/download-artifact@v8
+      # The same key as seed-caches.yml, which keeps it on main (#80)
+      - name: Restore the bundle's downloads
+        uses: actions/cache@v6
         with:
-          name: the-other-door-windows
-          path: app/dist
+          path: app/.bundle-cache
+          key: bundle-windows-arm64-${{ hashFiles('app/scripts/bundle.lock.json', 'src/door/core/downloads/chromium_pin.json', 'poetry.lock') }}
 
-      - name: The install test, x64 under emulation
+      - name: Build the bundle
+        run: ./scripts/bundle-python.ps1
+
+      - name: Package the ARM64 installer
+        run: npm run package -- --arm64
+
+      - name: Install it silently, for this user
         run: |
-          $env:DOOR_INSTALLER = (Get-ChildItem dist\The-other-door-*-Windows.exe | Select-Object -First 1).FullName
+          $installer = Get-ChildItem dist\The-other-door-*-Windows-arm64.exe | Select-Object -First 1
+          Start-Process -Wait -FilePath $installer.FullName -ArgumentList '/S'
+          $exe = Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Programs') -Recurse -Depth 2 -Filter 'the-other-door.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $exe) { throw 'the-other-door.exe was not installed under %LOCALAPPDATA%\Programs' }
+          "DOOR_PACKAGED_APP=$($exe.FullName)" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+
+      - name: Smoke-test the installed app
+        run: npm run test:package
+
+      - name: The install test
+        run: |
+          $env:DOOR_INSTALLED_APP = $env:DOOR_PACKAGED_APP
           $env:DEBUG = "pw:browser"   # the app's own output in the log
           npm run test:install
 
@@ -199,7 +218,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: install-report-windows-arm
+          name: install-report-windows-arm64
           path: app/install-report
           retention-days: 14
           if-no-files-found: ignore
