@@ -403,6 +403,47 @@ def test_status_summary_answers_while_find_jobs_is_running(tmp_path, monkeypatch
     assert live["site"] == "jobindex"
 
 
+def test_a_read_only_tool_answers_while_a_writing_sync_tool_runs_and_writers_queue(monkeypatch):
+    """The app sends many calls at once: readers must not wait behind a slow writer, writers still go one by one."""
+    import threading
+
+    release = threading.Event()
+    started = threading.Event()
+    order = []
+
+    def slow_reviewed(**kw):
+        order.append("reviewed start")
+        started.set()
+        release.wait(5)
+        order.append("reviewed end")
+        return {"reviewed_at": "x"}
+
+    def seen(job_id, **kw):
+        order.append("seen")
+        return {"job_id": job_id}
+
+    monkeypatch.setattr(status_cmd, "_mark_reviewed_core", slow_reviewed)
+    monkeypatch.setattr(status_cmd, "_mark_seen_core", seen)
+    assert "phone_status" in server.READ_ONLY_TOOLS and "mark_seen" in server.WRITING_TOOLS
+
+    async def scenario():
+        async with Client(door_mcp) as client:
+            writer = asyncio.create_task(client.call_tool("mark_reviewed", {}))
+            second_writer = asyncio.create_task(client.call_tool("mark_seen", {"job_id": "a"}))
+            await asyncio.get_running_loop().run_in_executor(None, started.wait, 5)
+            reader = await asyncio.wait_for(client.call_tool("phone_status", {}), 3)  # answers at once
+            await asyncio.sleep(0.2)
+            assert order == ["reviewed start"]  # the second writer waits for the first
+            release.set()
+            await writer
+            await second_writer
+            return reader
+
+    reader = asyncio.run(scenario())
+    assert not reader.is_error
+    assert order == ["reviewed start", "reviewed end", "seen"]
+
+
 def test_progress_bridge_swallows_client_errors(monkeypatch):
     from door.core import progress
 

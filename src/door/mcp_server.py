@@ -223,9 +223,10 @@ class _DoorMCP(MCPServer):
 
     def _one_at_a_time(self, name):
         """mcp 2.x runs a sync tool in a thread; 1.x ran them on the loop, one after another. The writing tools take
-        the ledger lock and refuse each other, so sync tools queue here; async ones (a run, a build) stay free."""
+        the ledger lock and refuse each other, so they queue here; the read-only ones (a screen sends many at once,
+        some slow on a cold disk) and the async ones (a run, a build) stay free."""
         tool = self._tool_manager.get_tool(name)
-        if tool is None or tool.is_async:
+        if tool is None or tool.is_async or name in READ_ONLY_TOOLS:
             return contextlib.nullcontext()
         return _loop_lock("sync")
 
