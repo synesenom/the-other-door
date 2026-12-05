@@ -137,7 +137,7 @@ Write the release notes into `thoughts/release/vX.Y.Z.md` (gitignored), for the 
 
 - Leave out a section with nothing in it. Several PRs that make one change for a user (a feature and its follow-up fixes in the same release) are one bullet citing all of them; a fix to something new in this same release is not a **Fixed** bullet.
 - Order each section by how much a user will notice, most first.
-- **Install**: which file is for which computer (the table in `docs/development/releasing.md`), that you need a Claude Pro or Max plan, and, while the builds are unsigned (no signing secrets in `release.yml`'s run), that macOS and Windows ask once the first time, linking `docs/manual-app.md#opening-it-on-macos-the-first-time`.
+- **Install**: which file is for which computer (the table in `docs/development/releasing.md`), each file's name a link to its download, `https://github.com/synesenom/the-other-door/releases/download/vX.Y.Z/<file name>` (the names Step 5 listed), that you need a Claude Pro or Max plan, and, while the builds are unsigned (no signing secrets in `release.yml`'s run), that macOS and Windows ask once the first time, linking `docs/manual-app.md#opening-it-on-macos-the-first-time`.
 
 Show the notes and ask whether to put them on the draft; on yes, `gh release edit vX.Y.Z --notes-file thoughts/release/vX.Y.Z.md`.
 

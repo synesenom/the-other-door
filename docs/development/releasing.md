@@ -112,7 +112,7 @@ branch for its kind and say in the PR what a user will notice.
 
 Tests, refactors, CI, dependency bumps and developer tools are counted, not described. Put the notes on the draft (`gh release edit vX.Y.Z
 --notes-file notes.md`, or the release page), with one line on installing: download the installer for your
-system, and on macOS allow it once (link to `docs/manual-app.md#opening-it-on-macos-the-first-time`).
+system (each installer's name in the table a link to it, `releases/download/vX.Y.Z/<file name>`), and on macOS allow it once (link to `docs/manual-app.md#opening-it-on-macos-the-first-time`).
 
 ## 4. Download link
 
