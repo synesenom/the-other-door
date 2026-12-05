@@ -1,22 +1,41 @@
 {
-  "total": 4,
-  "limit": 15,
-  "page": 2,
-  "pages": 2,
-  "docs": [
-    {
-      "id": "6aa1f3cc961a30471ccb36b8",
-      "title": "Data Scientist",
-      "company": {"name": "Flatpay"},
-      "location": {"address": "Copenhagen, Denmark"},
-      "isRemote": false
-    },
-    {
-      "id": "6a8e2cfa6f40d9d0b631fedd",
-      "title": "(Senior) Data Scientist",
-      "company": {"name": "Lunar"},
-      "location": {"address": "Aarhus, Denmark"},
-      "isRemote": false
-    }
-  ]
+ "total": 38,
+ "limit": 15,
+ "page": 2,
+ "pages": 3,
+ "docs": [
+  {
+   "id": "6b07773d051b4e9c79122376",
+   "key": "flatpay-product-manager-8790043",
+   "title": "Product Manager",
+   "location": {
+    "locality": "Herlev",
+    "country": "Denmark",
+    "postalCode": "2730",
+    "address": "2730, Denmark"
+   },
+   "isRemote": false,
+   "company": {
+    "id": "63639778fb40b2416920f26c",
+    "key": "flatpay",
+    "name": "Flatpay"
+   }
+  },
+  {
+   "id": "6b0a1a1c00e34177315e0627",
+   "key": "website-content-specialist",
+   "title": "Website Content Specialist",
+   "location": {
+    "country": "Denmark",
+    "locality": "Copenhagen",
+    "address": "Copenhagen, Denmark"
+   },
+   "isRemote": false,
+   "company": {
+    "id": "61c054c5672cc11ebc8eed76",
+    "key": "onskeskyen-aps",
+    "name": "GoWish, Ønskeskyen"
+   }
+  }
+ ]
 }

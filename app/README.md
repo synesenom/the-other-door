@@ -103,8 +103,7 @@ scripts/check-bundle.sh    # imports, the MCP handshake, doctor (with its Chromi
   not in `bundle.lock.json`): an estimated 105-128 MB more per installer zipped and about 200 MB unpacked. Chrome for Testing has
   no Windows ARM build, so the Windows on ARM installer carries the win64 shell, which runs under emulation. That installer
   (`The-other-door-<version>-Windows-arm64.exe`, built with `--arm64` on a `windows-11-arm` runner) otherwise has native
-  Python and packages; `quickjs` (The Hub's page reader) has no Windows ARM wheel, so it is left out there and The Hub
-  reports an error each run. `latest.yml` lists both Windows installers (`scripts/merge-update-manifests.cjs`):
+  Python and packages. `latest.yml` lists both Windows installers (`scripts/merge-update-manifests.cjs`):
   electron-updater takes the `.exe` with the machine's architecture in its name, else the first (x64).
 - Versions and sha256s are pinned in `scripts/bundle.lock.json` (from each release's metadata); a download
   that does not match is refused.

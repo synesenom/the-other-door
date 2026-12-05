@@ -17,7 +17,7 @@ export HOME="$TMP/user" DOOR_HOME="$TMP/data" DOOR_BIN="$RES/bin" PYTHONPATH="$R
 cd "$RES/door"
 ok() { echo "ok  $1"; }
 
-"$PY" -s -c "import door.mcp_server, pypdfium2, quickjs, py3langid, pydantic, cryptography, dns.resolver" && ok "imports"
+"$PY" -s -c "import door.mcp_server, pypdfium2, py3langid, pydantic, cryptography, dns.resolver" && ok "imports"
 
 INIT='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"check-bundle","version":"0"}}}'
 reply="$(printf '%s\n' "$INIT" | "$PY" -s -m door.mcp_server 2>/dev/null | head -1)"

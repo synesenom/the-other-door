@@ -1,6 +1,6 @@
 """Live smoke tests for The Hub (thehub.io), one per mode (#19): the Danish search for "developer".
 
-Opt-in (marked `live`): fetches the real Nuxt-rendered pages over plain HTTP. Run with `./scripts/run-test.sh --live`.
+Opt-in (marked `live`): fetches the real JSON API answers over plain HTTP. Run with `./scripts/run-test.sh --live`.
 The listing names no date (only an ad's page does), so its contract leaves dates out.
 """
 
@@ -18,7 +18,6 @@ from live_utils import (
 
 CONFIG = {"search_keywords": ["developer"], "location": "Copenhagen"}
 _KEYWORD = CONFIG["search_keywords"][0]
-_LISTING = ("state", "jobs", "jobs")
 
 
 def _session() -> PoliteSession:
@@ -26,8 +25,11 @@ def _session() -> PoliteSession:
 
 
 def _page(session: PoliteSession, n: int) -> list[dict]:
-    jobs_obj = thehub._get_state(session, thehub._listing_url(_KEYWORD, thehub._country_code(CONFIG), n), _LISTING)
-    assert jobs_obj is not None, fail("thehub", "page2" if n > 1 else "listing", "no window.__NUXT__.state.jobs.jobs")
+    url = thehub._listing_url(_KEYWORD, thehub._country_code(CONFIG), n)
+    try:
+        jobs_obj = thehub._listing(session.get(url).text)
+    except ValueError as exc:
+        pytest.fail(fail("thehub", "page2" if n > 1 else "listing", f"no docs in the answer: {exc}"))
     docs, _ = thehub._parse_listing_payload(jobs_obj)
     now = datetime.now(timezone.utc)
     return [thehub._listing_to_posting(d, now) for d in docs if d.get("id")]
@@ -48,7 +50,7 @@ def test_thehub_page2_live():
 
 @pytest.mark.live
 def test_thehub_details_live():
-    """Two ads' own pages (`state.jobs.job`): the description, the date and the company's own job page."""
+    """Two ads' own API answers (`doc`): the description, the date and the company's own job page."""
     with probe_sized("thehub", "details"):
         session = _session()
         listed = _page(session, 1)
@@ -57,8 +59,9 @@ def test_thehub_details_live():
         postings = []
         for item in listed[:2]:
             url = thehub._job_url(item["platform_id"])
-            parsed = thehub._parse_detail_payload(thehub._get_state(session, url, ("state", "jobs", "job")))
-            assert parsed is not None, fail("thehub", "details", f"no state.jobs.job on {url}")
+            api_url = thehub._detail_url(item["platform_id"])
+            parsed = thehub._parse_detail_payload(session.get(api_url).json().get("doc"))
+            assert parsed is not None, fail("thehub", "details", f"no doc at {api_url}")
             postings.append(JobPosting(
                 id=item["id"], title=parsed["title"], company=parsed["company"], location=parsed["location"], url=url,
                 description=parsed["description"], source="thehub", scraped_at=now, platform_id=item["platform_id"],

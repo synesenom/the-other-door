@@ -40,9 +40,6 @@ $Python = Join-Path $Out 'python\python.exe'
 # 2. door's packages, from poetry.lock's main group, by hash, wheels only
 $Req = Join-Path $Cache 'requirements.txt'
 $Lines = & $Python (Join-Path $App 'scripts\lock_requirements.py') (Join-Path $Repo 'poetry.lock')
-# quickjs (The Hub's page reader) has no Windows ARM wheel and its sdist builds only with MinGW-w64: left out on ARM,
-# where The Hub then reports an error on each run (thehub.py imports it when it reads a page)
-if ($Arm) { $Lines = $Lines | Where-Object { $_ -notmatch '^quickjs==' } }
 $Lines | Set-Content -Encoding utf8 $Req
 $env:PIP_CACHE_DIR = Join-Path $Cache 'pip'
 & $Python -s -m pip install --quiet --disable-pip-version-check --no-deps --require-hashes --only-binary=:all: --no-compile -r $Req

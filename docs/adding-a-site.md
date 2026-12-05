@@ -65,7 +65,7 @@ company hosts).
    Keep parsing in small pure functions so it can be tested from saved pages. Use
    `PoliteSession` (`http_client.py`, via the SDK) for HTTP. Copy an existing scraper of the same kind:
    `jobindex.py` (HTML with embedded JSON), `greenhouse.py` (a public JSON API), `thehub.py`
-   (a Nuxt page whose `window.__NUXT__` script is evaluated with the embedded `quickjs` engine).
+   (a JSON listing endpoint and a JSON detail endpoint).
 
    **What may be added, and the terms verdict.** Read the site's terms before writing any code and record
    one verdict for it ([How *The other door* fetches](job-sites.md#how-the-other-door-fetches)):
