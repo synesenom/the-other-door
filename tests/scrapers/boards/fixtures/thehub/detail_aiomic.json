@@ -1,0 +1,22 @@
+{
+ "doc": {
+  "id": "6af70399ddbdaaa5a7411b4a",
+  "key": "no-title-08225",
+  "title": "Full-stack Developer",
+  "description": "<p><strong>Please note: Applicants must already be based in Copenhagen and be authorised to work in Denmark.</strong></p><p><br /></p><p><strong>The role</strong></p><p>You will work across the full stack on Aiomic360, from the database model and API to the interface nurses use every day. Your responsibilities will include:</p><ul><li><p>Developing the nurses’ interface in React and TypeScript. The forms are data-driven: protocol files define the fields, answer options and rules for when a field is relevant.</p></li><li><p>Building and maintaining our REST API using Django and Django REST Framework, with PostgreSQL as the database.</p></li><li><p>Making AI suggestions easy to verify, so nurses can quickly see the source behind an answer and approve or correct it.</p></li><li><p>Improving the data pipelines that ingest patient record data and process it using language models on Azure.</p></li><li><p>Ensuring that exports to registry XML formats remain accurate as protocols change from year to year.</p></li><li><p>Keeping the system fast and reliable, even when handling large numbers of cases and lengthy patient records.</p></li><li><p>Ensuring that health data is handled securely.</p></li></ul><p><br /></p><p><strong>You’ll work with</strong></p><p>React 19 · TypeScript · Redux Toolkit · Vite · Python · Django · PostgreSQL · Azure · LLMs</p><p><br /></p><p><strong>About you</strong></p><ul><li><p>You have experience building web applications that run in production.</p></li><li><p>You are strong in React and TypeScript and have worked with Python on the backend, ideally with Django.</p></li><li><p>You are comfortable working with relational databases and designing APIs.</p></li><li><p>You write tests as a natural part of your work. We use Vitest, React Testing Library and Playwright on the frontend, and Django’s testing tools on the backend.</p></li><li><p>You are curious about how users work and ask questions until you understand what they need.</p></li><li><p>You speak and write English confidently. We work with international customers, and our code and documentation are in English.</p></li></ul><p><br /></p><p><strong>It is a plus if you have experience with</strong></p><ul><li><p>Microsoft Azure, for example Azure Functions, Azure Machine Learning or Application Insights.</p></li><li><p>Language models in production, including prompt development, evaluation and error analysis.</p></li><li><p>Health data, such as electronic health records, FHIR or clinical quality registries.</p></li><li><p>Redux Toolkit or Chakra UI.</p></li><li><p>Sign-in with Microsoft Entra ID via MSAL.</p></li></ul><p><br /></p><p><strong>How we work</strong></p><p>AI development tools are a regular part of our work, including coding assistants and agents that can write and review code, tests and documentation. You do not need previous experience with these tools, but we expect you to use them and stay curious about how they can improve your work. You remain responsible for the code you deliver, and it is reviewed in the same way as any other code.</p><p><br /></p><p><strong>What we offer</strong></p><ul><li><p>The chance to work on a product with a clear purpose: better quality data helps hospitals improve care and prevent complications.</p></li><li><p>A full-stack role where you can see your work being used by clinicians.</p></li><li><p>The opportunity to help bring Aiomic360 to hospitals in Denmark. </p></li></ul>",
+  "countryCode": "DK",
+  "location": {
+   "address": "Copenhagen, Denmark",
+   "locality": "Copenhagen",
+   "country": "Denmark"
+  },
+  "isRemote": false,
+  "publishedAt": "2026-11-16T09:03:57.384Z",
+  "company": {
+   "id": "6af7038865b794a5500e32a1",
+   "key": "aiomic",
+   "name": "Aiomic"
+  }
+ },
+ "related": []
+}

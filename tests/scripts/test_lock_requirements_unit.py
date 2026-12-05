@@ -57,7 +57,7 @@ def test_the_main_group_pinned_by_every_hash_with_its_marker(tmp_path):
 
 def test_the_real_lock_has_the_runtime_packages_and_no_test_tools():
     names = {line.split("==")[0] for line in lock_requirements.requirements(REPO_ROOT / "poetry.lock")}
-    for wanted in ("pypdfium2", "mcp", "pydantic", "click", "quickjs", "py3langid"):
+    for wanted in ("pypdfium2", "mcp", "pydantic", "click", "py3langid"):
         assert wanted in names
     for unwanted in ("pytest", "responses", "genbadge"):
         assert unwanted not in names

@@ -36,7 +36,7 @@ The module is `src/door/scrapers/<pkg><site>.py`; its tests are `tests/scrapers/
 
 ## Read first
 
-`CLAUDE.md`, `docs/adding-a-site.md`, `src/door/core/sites.py`, `src/door/core/models.py` (`JobPosting`, `make_job_id`), `src/door/scrapers/sdk.py` (the only module a site imports `door` code from; its docstring lists `report`, `record_error`, `ProbeResult`, `run_probe`, `PoliteSession`, ...), and the existing scraper closest in kind with its tests: `boards/jobindex.py` (HTML with embedded JSON), `greenhouse.py` (a public JSON API), `boards/thehub.py` (a Nuxt page whose `window.__NUXT__` is evaluated with the embedded `quickjs` engine).
+`CLAUDE.md`, `docs/adding-a-site.md`, `src/door/core/sites.py`, `src/door/core/models.py` (`JobPosting`, `make_job_id`), `src/door/scrapers/sdk.py` (the only module a site imports `door` code from; its docstring lists `report`, `record_error`, `ProbeResult`, `run_probe`, `PoliteSession`, ...), and the existing scraper closest in kind with its tests: `boards/jobindex.py` (HTML with embedded JSON), `greenhouse.py` (a public JSON API), `boards/thehub.py` (a JSON listing endpoint and a JSON detail endpoint).
 
 ## Steps — `mode: new`
 

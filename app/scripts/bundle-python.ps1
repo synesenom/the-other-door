@@ -12,7 +12,7 @@ $Out = Join-Path $App 'resources'
 $Cache = if ($env:DOOR_BUNDLE_CACHE) { $env:DOOR_BUNDLE_CACHE } else { Join-Path $App '.bundle-cache' }
 $Lock = Get-Content (Join-Path $App 'scripts\bundle.lock.json') -Raw | ConvertFrom-Json
 $Triple = 'x86_64-pc-windows-msvc'
-if ($env:PROCESSOR_ARCHITECTURE -ne 'AMD64') { throw "bundle-python.ps1: only x64 Windows is packaged (quickjs has no arm64 wheel)" }
+if ($env:PROCESSOR_ARCHITECTURE -ne 'AMD64') { throw "bundle-python.ps1: only x64 Windows is packaged here" }
 
 function Fetch([string]$Url, [string]$Want) {
   New-Item -ItemType Directory -Force -Path $Cache | Out-Null

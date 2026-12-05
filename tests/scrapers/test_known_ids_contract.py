@@ -216,11 +216,9 @@ def _thehub():
     m = _board("thehub")
 
     def run(k):
-        m._serve(m.thehub._listing_url("data scientist", "DK", 1), m._listing(m._fx("listing_page1.json")))
-        m._serve(m.thehub._listing_url("data scientist", "DK", 2), m._listing(m._fx("listing_page2.json")))
-        m._serve(m.thehub._job_url("6aa1f3cc961a30471ccb36b8"), m._detail(m._fx("detail_flatpay.json")))
-        m._serve(m.thehub._job_url("6a918622eb2ed4dae7b2f5fa"), m._detail({}))
-        m._serve(m.thehub._job_url(m._LUNAR), m._detail(m._fx("detail_lunar.json")))
+        m._serve(m._listing_url(1), m._fx("listing_page1.json"))
+        m._serve(m.thehub._detail_url(m._AIOMIC), m._fx("detail_aiomic.json"))
+        m._serve(m.thehub._detail_url(m._WALLHACK), m._fx("detail_wallhack.json"))
         return _scrape_board("thehub", m._CFG, k)
     return run
 

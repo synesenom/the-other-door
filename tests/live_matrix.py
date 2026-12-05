@@ -76,7 +76,7 @@ NO_LIVE_TEST: dict[str, str] = {}
 # gives, which the scraper must read as an answer (`record_answered`), never as a changed site (#19).
 ZERO_HIT_FIXTURES: dict[str, str] = {
     "jobindex": "boards/fixtures/jobindex/search_empty.html",
-    "thehub": "boards/fixtures/thehub/listing_empty_real.html",
+    "thehub": "boards/fixtures/thehub/listing_empty.json",
     "globalnyt": "boards/fixtures/globalnyt/stilling_list_empty.json",
     "jobbank": "boards/fixtures/jobbank/search_empty.html",
     "reed": "boards/fixtures/reed/search_empty.html",

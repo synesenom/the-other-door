@@ -1,8 +1,6 @@
-"""Unit tests for The Hub pure helpers (C4, unit layer) — Nuxt SSR payloads.
+"""Unit tests for The Hub pure helpers (C4, unit layer) — JSON API payloads.
 
-Covers _location_text, _country_code,
-_parse_listing_payload, _parse_detail_payload and the `window.__NUXT__` extraction
-and evaluation (_nuxt_script, _evaluate_nuxt, _nuxt_state).
+Covers _location_text, _country_code, _parse_listing_payload and _parse_detail_payload.
 Pure and offline.
 """
 
@@ -72,7 +70,7 @@ def test_the_served_countries_match_the_registry():
 def test_parse_listing_payload_first_page_has_next():
     docs, has_next = thehub._parse_listing_payload(_fx("listing_page1.json"))
     assert len(docs) == 2
-    assert docs[0]["id"] == "6aa1f3cc961a30471ccb36b8"
+    assert docs[0]["id"] == "6af70399ddbdaaa5a7411b4a"
     assert has_next is True
 
 
@@ -81,12 +79,12 @@ def test_parse_listing_payload_first_page_has_next():
 # --------------------------------------------------------------------------- #
 
 def test_parse_detail_payload_apply_url_is_the_link():
-    assert thehub._parse_detail_payload(_fx("detail_lunar.json"))["apply_url"] == "https://lunar.app/careers/senior-data-scientist"
+    assert thehub._parse_detail_payload(_fx("detail_aiomic.json")["doc"] | {"link": "https://jobs.example.com/1"})["apply_url"] == "https://jobs.example.com/1"
 
 
 def test_parse_detail_payload_without_a_link_has_no_apply_url():
     # Live ads that are applied to by email carry `link: ""` or no `link` at all.
-    job = {**_fx("detail_lunar.json"), "link": ""}
+    job = {**_fx("detail_aiomic.json")["doc"], "link": ""}
     assert thehub._parse_detail_payload(job)["apply_url"] is None
     job.pop("link")
     assert thehub._parse_detail_payload(job)["apply_url"] is None
@@ -110,57 +108,3 @@ def test_parse_detail_payload_strips_company_name_whitespace():
 
 def test_parse_detail_payload_returns_none_for_empty_job():
     assert thehub._parse_detail_payload({}) is None
-
-
-# --------------------------------------------------------------------------- #
-# window.__NUXT__ extraction and evaluation
-# --------------------------------------------------------------------------- #
-
-_IIFE = "(function(a,b){return {state:{jobs:{job:{id:a,title:b}}}}}(\"x1\",\"T\"))"
-
-
-def test_nuxt_script_takes_the_expression_after_the_assignment():
-    html = f"<html><script>var x=1;</script><script>window.__NUXT__={_IIFE};</script><script>y()</script></html>"
-    assert thehub._nuxt_script(html) == _IIFE
-
-
-def test_nuxt_script_none_without_the_assignment():
-    assert thehub._nuxt_script("<html><script>var x=1;</script></html>") is None
-    assert thehub._nuxt_script("window.__NUXT__=(1)") is None  # no closing tag
-
-
-def test_evaluate_nuxt_runs_the_iife_and_returns_the_object():
-    assert thehub._evaluate_nuxt(_IIFE) == {"state": {"jobs": {"job": {"id": "x1", "title": "T"}}}}
-
-
-def test_evaluate_nuxt_has_no_dom_or_network():
-    for expr in ("(function(){return {w: typeof window, d: typeof document, f: typeof fetch, x: typeof XMLHttpRequest}}())",):
-        assert thehub._evaluate_nuxt(expr) == {"w": "undefined", "d": "undefined", "f": "undefined", "x": "undefined"}
-
-
-@pytest.mark.parametrize("expr", [
-    "(function(){throw new Error('boom')}())",
-    "(function(){return a.b.c}())",
-    "(function({",  # syntax error
-    "(function(){return 5}())",  # not an object
-    "(function(){return undefined}())",
-])
-def test_evaluate_nuxt_raises_value_error_on_failure(expr):
-    with pytest.raises(ValueError):
-        thehub._evaluate_nuxt(expr)
-
-
-def test_evaluate_nuxt_stops_a_runaway_script():
-    with pytest.raises(ValueError):
-        thehub._evaluate_nuxt("(function(){while(true){}}())")
-
-
-def test_nuxt_state_walks_the_path():
-    html = f"<script>window.__NUXT__={_IIFE};</script>"
-    assert thehub._nuxt_state(html, ("state", "jobs", "job")) == {"id": "x1", "title": "T"}
-    assert thehub._nuxt_state(html, ("state", "jobs", "jobs")) is None
-
-
-def test_nuxt_state_without_nuxt_raises():
-    with pytest.raises(ValueError, match="__NUXT__"):
-        thehub._nuxt_state("<html></html>", ("state",))

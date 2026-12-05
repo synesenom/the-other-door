@@ -1,0 +1,22 @@
+{
+ "doc": {
+  "id": "6b059abc4fc1dcaca3eaf2a1",
+  "key": "no-title-03372",
+  "title": "Full-Stack Developer",
+  "description": "<p>Part-time full-stack developer for Terminal, the web app used to configure and update WALLHACK devices like our K-001 keyboard and M-001 Mouse.</p><p>Are you a student? See our Full-Stack and UI/UX Student Assistant position:</p><p>https://thehub.io/jobs/6b117f2d7d0f0240f636603c</p><p><br /></p><h4>Responsibilities</h4><ul><li><p>Features: build features end to end, across the interface, device communication and backend, such as key remapping, LED effects and online firmware updating.</p></li><li><p>Backend and infrastructure: maintain the repo, CI/CD, hosting, backend services and data, and the offline (desktop) build, including app signing for macOS and Windows.</p></li><li><p>UI/UX design: design new screens, flows and interactions, and make complex device settings feel simple. Keep the look and feel consistent with the WALLHACK brand.</p></li><li><p>Firmware coordination: work closely with our firmware engineers on SDKs, HID protocols and release timing.</p></li><li><p>Firmware rollouts: integrate each new firmware into Terminal, test it in a sandbox with QC, and push it live.</p></li><li><p>New SKUs and products: add new products and variants to Terminal, including device detection, layout UI and the firmware update pipeline.</p></li><li><p>Bugs and polish: fix what QC and the community find, and keep the app fast and clean.</p></li><li><p>Planning: estimate and sequence the work with the product owner, and flag what is possible when new products are being defined.</p></li></ul><p><br /></p><h4>Skills</h4><ul><li><p>A full-stack developer who can show products you have built end to end, from interface to backend.</p></li><li><p>A strong design eye: layout, typography, interaction and a feel for what makes software for enthusiasts satisfying to use. Comfortable in Figma or similar.</p></li><li><p>Solid in TypeScript, a modern frontend framework (React or similar) and backend development (Node.js or similar).</p></li><li><p>Comfortable running the whole delivery pipeline: repo, CI/CD, hosting and releases.</p></li><li><p>Willing to get into how the browser talks to hardware (WebHID) and to dig in with our firmware engineers when the SDK is not behaving.</p></li><li><p>Experience using AI coding tools (Claude Code, Cursor, Copilot or similar) as a normal part of your workflow.</p></li><li><p>Pragmatic and self-directed. You are the only developer on Terminal, working from priorities set by the product owner.</p></li><li><p>Fluent in English. Danish is not required.</p></li></ul>",
+  "countryCode": "DK",
+  "location": {
+   "address": "Copenhagen, Denmark",
+   "locality": "Copenhagen",
+   "country": "Denmark"
+  },
+  "isRemote": false,
+  "publishedAt": "2026-11-24T14:18:24.063Z",
+  "company": {
+   "id": "661fb9c8ca0512497a73c674",
+   "key": "wallhack",
+   "name": "Wallhack"
+  }
+ },
+ "related": []
+}
