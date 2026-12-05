@@ -95,7 +95,7 @@ never rebuilt under the same tag. Delete the failed draft and its tag.
 Note the results in the release's pull request or issue, one line per system:
 
 ```text
-vX.Y.Z  macOS 15 arm64: 1–7 ok · Windows 11 x64: 1–6 ok, 7 n/a · Ubuntu 24.04: 1–7 ok (AppImage and .deb)
+vX.Y.Z  macOS 15 arm64: 1–7 ok · Windows 11 x64: 1–6 ok, 7 n/a · Windows 11 ARM: 1–6 ok, 7 n/a · Ubuntu 24.04: 1–7 ok (AppImage and .deb)
 ```
 
 - On each system: type in Profile → Master CV, then at once "Restart to update" (a build with an update waiting) or ⌘Q / close the window; after the restart the text is in the CV (mac and Windows).

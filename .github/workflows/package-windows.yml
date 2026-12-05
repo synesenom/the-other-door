@@ -64,6 +64,8 @@ jobs:
         run: npm ci
 
       - name: Build the bundle
+        env:
+          DOOR_BUNDLE_ARCH: x64
         run: ./scripts/bundle-python.ps1
 
       - name: Package the installer
@@ -192,6 +194,8 @@ jobs:
           key: bundle-windows-arm64-${{ hashFiles('app/scripts/bundle.lock.json', 'src/door/core/downloads/chromium_pin.json', 'poetry.lock') }}
 
       - name: Build the bundle
+        env:
+          DOOR_BUNDLE_ARCH: arm64
         run: ./scripts/bundle-python.ps1
 
       - name: Package the ARM64 installer

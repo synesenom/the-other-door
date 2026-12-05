@@ -53,3 +53,11 @@ def test_every_packaging_check_still_runs_on_each_platform():
     uploaded = {s["with"]["name"] for s in jobs["build"]["steps"] if "upload-artifact" in str(s.get("uses"))}
     downloaded = {s["with"]["name"] for s in jobs["windows"]["steps"] if "download-artifact" in str(s.get("uses"))}
     assert downloaded and downloaded <= uploaded
+
+
+def test_every_windows_bundle_names_its_architecture():
+    """A bundle step that guessed from the runner could put x64 Python into the ARM64 installer (#18)."""
+    arm = {s["name"]: s for s in _load("package-windows.yml")["jobs"]["windows-arm64"]["steps"] if "name" in s}
+    assert arm["Build the bundle"]["env"]["DOOR_BUNDLE_ARCH"] == "arm64"
+    builds = [s for s in _steps("package-windows.yml") + _steps("release.yml") if "bundle-python.ps1" in str(s.get("run", ""))]
+    assert builds and all("DOOR_BUNDLE_ARCH" in s.get("env", {}) for s in builds)

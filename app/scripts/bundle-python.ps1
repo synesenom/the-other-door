@@ -11,7 +11,10 @@ $Repo = Resolve-Path (Join-Path $App '..')
 $Out = Join-Path $App 'resources'
 $Cache = if ($env:DOOR_BUNDLE_CACHE) { $env:DOOR_BUNDLE_CACHE } else { Join-Path $App '.bundle-cache' }
 $Lock = Get-Content (Join-Path $App 'scripts\bundle.lock.json') -Raw | ConvertFrom-Json
-$Arm = $env:PROCESSOR_ARCHITECTURE -eq 'ARM64'
+# The workflow names the installer's architecture (DOOR_BUNDLE_ARCH: arm64 or x64); by hand it is the machine's.
+$Want = if ($env:DOOR_BUNDLE_ARCH) { $env:DOOR_BUNDLE_ARCH } elseif ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64' } else { 'x64' }
+if ($Want -notin 'arm64', 'x64') { throw "bundle-python.ps1: DOOR_BUNDLE_ARCH is arm64 or x64, not $Want" }
+$Arm = $Want -eq 'arm64'
 $Triple = if ($Arm) { 'aarch64-pc-windows-msvc' } else { 'x86_64-pc-windows-msvc' }
 if (-not $Arm -and $env:PROCESSOR_ARCHITECTURE -ne 'AMD64') { throw "bundle-python.ps1: only x64 and ARM64 Windows are packaged" }
 
@@ -36,6 +39,9 @@ $Py = $Lock.python
 $PyUrl = $Py.url.Replace('{tag}', $Py.tag).Replace('{version}', $Py.version).Replace('{triple}', $Triple)
 tar -xzf (Fetch $PyUrl $Py.sha256.$Triple) -C $Out
 $Python = Join-Path $Out 'python\python.exe'
+# the installer is only what it says: its python.exe must be the architecture asked for
+$Machine = (& $Python -c 'import platform; print(platform.machine())').Trim()
+if ($Machine -ne $(if ($Arm) { 'ARM64' } else { 'AMD64' })) { throw "the bundled python.exe is $Machine, not the $Want build asked for" }
 
 # 2. door's packages, from poetry.lock's main group, by hash, wheels only
 $Req = Join-Path $Cache 'requirements.txt'

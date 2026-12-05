@@ -98,6 +98,8 @@ jobs:
       - name: Build the bundle (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
+        env:
+          DOOR_BUNDLE_ARCH: ${{ matrix.name == 'windows-arm64' && 'arm64' || 'x64' }}
         run: ./scripts/bundle-python.ps1
 
       # Signing only when the certificates are there; electron-builder.config.cjs follows CSC_LINK.
