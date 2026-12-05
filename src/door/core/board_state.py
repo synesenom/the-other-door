@@ -185,7 +185,8 @@ class BoardState:
         elif stage == "entry_start":
             view.hosts.append(event.message)
         elif stage == "entry_end":
-            view.done += 1
+            if view.name != "follow":  # follow counts its own candidates; its checks (and re-checks) must not move it
+                view.done += 1
             if event.message in view.hosts:
                 view.hosts.remove(event.message)
         elif stage == "match":
