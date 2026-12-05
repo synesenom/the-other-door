@@ -15,6 +15,8 @@ import types
 from datetime import datetime, timezone
 from pathlib import Path
 
+import calllog
+
 WORLD = Path(os.environ["DOOR_WORLD"]).resolve()
 REPO = Path(__file__).resolve().parents[3]
 
@@ -31,8 +33,7 @@ def faults() -> dict:
 
 
 def log_call(kind: str, **fields) -> None:
-    with (WORLD / "calls.jsonl").open("a", encoding="utf-8") as f:
-        f.write(json.dumps({"kind": kind, "at": time.time(), **fields}, default=str) + "\n")
+    calllog.append(WORLD, {"kind": kind, "at": time.time(), **fields})
 
 
 # --------------------------------------------------------------------------- the clock

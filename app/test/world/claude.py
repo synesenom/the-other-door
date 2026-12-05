@@ -21,6 +21,8 @@ import sys
 import time
 from pathlib import Path
 
+import calllog
+
 WORLD = Path(sys.argv[1])
 ARGS = sys.argv[2:]
 SIGNED_IN = WORLD / "claude-signed-in"
@@ -38,8 +40,7 @@ def faults() -> dict:
 
 
 def log(kind: str, **fields) -> None:
-    with (WORLD / "calls.jsonl").open("a", encoding="utf-8") as f:
-        f.write(json.dumps({"kind": "claude", "call": kind, "at": time.time(), **fields}) + "\n")
+    calllog.append(WORLD, {"kind": "claude", "call": kind, "at": time.time(), **fields})
 
 
 def arg(name: str) -> str | None:
