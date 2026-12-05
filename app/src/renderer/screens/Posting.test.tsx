@@ -206,6 +206,19 @@ describe('Posting', () => {
     expect(new Set(order).size).toBe(order.length)
   })
 
+  it('shows the posted day itself west of UTC, not the day before', async () => {
+    const tz = process.env.TZ
+    process.env.TZ = 'America/Los_Angeles'
+    try {
+      mockDoor({ show: { ...full, posted_at: '2026-10-03', source: 'jobindex', source_name: 'Jobindex' } })
+      render(<Posting jobId="jobindex.1" onChanged={() => {}} />)
+      const meta = await screen.findByText(/^Acme · Copenhagen · /)
+      expect(meta).toHaveTextContent(/posted \D*3\b/)
+    } finally {
+      process.env.TZ = tz
+    }
+  })
+
   it('names the posted date and the site in words in the meta line only when the server sends them', async () => {
     mockDoor({ show: { ...full, posted_at: '2026-10-03', source: 'jobindex', source_name: 'Jobindex' } })
     render(<Posting jobId="jobindex.1" onChanged={() => {}} />)

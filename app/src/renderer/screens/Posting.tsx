@@ -30,10 +30,12 @@ const elapsed = (ms: number) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
-/** "Oct 3", or nothing for a date that cannot be read. */
+/** "Oct 3", or nothing for a date that cannot be read. A bare day ("2026-10-03") is
+ *  that day wherever the user is: it is read as UTC midnight, so it is shown in UTC. */
 function shortDate(value: string): string | null {
   const d = new Date(value)
-  return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(value) ? { timeZone: 'UTC' } : {}
+  return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', ...day })
 }
 
 function metaLine(p: PostingData): string {
