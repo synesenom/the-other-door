@@ -531,3 +531,25 @@ def test_the_careers_model_is_asked_about_at_most_the_cap_and_the_rest_stay_queu
     assert len(calls) == careers_ai.MAX_ASKS == 30
     assert block["kept"] == 20
     assert len(candidates.load(env.jobs_dir)) == 20
+
+
+def test_a_dormant_employer_beside_fresh_ones_is_counted_against_the_same_total(env, progress_events):
+    from door.core.board_state import BoardState
+    from door.core.progress import Progress
+
+    _dormant(env)
+    queue_up(env, "Acme", "https://www.jobindex.dk/jobannonce/1", source="jobindex")
+    for i in range(3):
+        queue_up(env, f"Co{i}", f"https://jobs.ashbyhq.com/co{i}/1")
+    run(env, probe=False)
+    state = BoardState()
+    state.apply(Progress("plan", stage="steps", detail="search,discover,follow,collect,match"), now=0.0)
+    seen = []
+    for event in progress_events:
+        state.apply(event, now=1.0)
+        view = state.steps["follow"]
+        if view.status == "running":
+            seen.append((view.done, view.total))
+    assert {total for _, total in seen} == {4}, seen
+    dones = [done for done, _ in seen]
+    assert dones == sorted(dones) and dones[-1] == 4, seen

@@ -71,3 +71,31 @@ def test_discover_lists_its_sources_while_search_runs_in_front():
     assert [(i.label, i.state) for i in state.steps["discover"].items] == [("LinkedIn", "done"), ("profession.hu", "running")]
     state.apply(item("discover", "profession", "failed"), now=103.0)
     assert state.steps["discover"].items[1].state == "failed"
+
+
+def work(stage, message="", done=None, total=None):
+    return Progress(message, done, total, stage=stage)
+
+
+def test_follow_counts_only_its_candidates_whatever_its_checks_report():
+    state = board(PLAN, step("follow", "start", total=72))
+    seen = []
+    for n in range(1, 73):
+        state.apply(work("entry_start", "jobbank.dk"), now=100.0)
+        state.apply(work("entry_end", "jobbank.dk"), now=100.0)
+        state.apply(work("entry_start", "jobbank.dk"), now=100.0)  # the second pass re-checks an employer
+        state.apply(work("entry_end", "jobbank.dk"), now=100.0)
+        if n % 2:
+            state.apply(work("candidate", "checking", n, 72), now=100.0)
+        seen.append(state.steps["follow"].done)
+        assert state.steps["follow"].done <= n
+    assert seen == sorted(seen)
+    assert state.steps["follow"].total == 72
+
+
+def test_collect_counts_the_employers_it_has_read():
+    state = board(PLAN, step("collect", "start", total=3))
+    for _ in range(2):
+        state.apply(work("entry_start", "acme"), now=100.0)
+        state.apply(work("entry_end", "acme"), now=100.0)
+    assert state.steps["collect"].done == 2
