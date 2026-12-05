@@ -30,12 +30,16 @@ def test_the_release_runs_the_unit_tests_off_linux():
     assert runs
 
 
-def test_windows_on_arm_builds_and_installs_its_own_installer():
+def test_windows_builds_and_installs_each_installer_on_its_own_architecture():
     """The native ARM64 installer is built on an ARM runner, not taken from the x64 build (#18)."""
-    arm = _load("package-windows.yml")["jobs"]["windows-arm64"]
-    assert arm["runs-on"] == "windows-11-arm" and "needs" not in arm
-    runs = " ".join(str(s.get("run", "")) for s in arm["steps"])
-    assert "npm run package -- --arm64" in runs and "test:install" in runs and "test:package" in runs
+    job = _load("package-windows.yml")["jobs"]["windows"]
+    assert {(row["os"], row["arch"]) for row in job["strategy"]["matrix"]["include"]} == {
+        ("windows-latest", "x64"),
+        ("windows-11-arm", "arm64"),
+    }
+    assert job["runs-on"] == "${{ matrix.os }}" and "needs" not in job
+    runs = " ".join(str(s.get("run", "")) for s in job["steps"])
+    assert "npm run package -- --${{ matrix.arch }}" in runs and "test:install" in runs and "test:package" in runs
 
 
 def test_the_release_builds_the_arm_installer_and_merges_the_two_windows_manifests():
@@ -49,15 +53,11 @@ def test_every_packaging_check_still_runs_on_each_platform():
     for name in ("package-linux.yml", "package-macos.yml", "package-windows.yml"):
         runs = " ".join(str(s.get("run", "")) for s in _steps(name))
         assert "test:install" in runs and "test:package" in runs, name
-    jobs = _load("package-windows.yml")["jobs"]
-    uploaded = {s["with"]["name"] for s in jobs["build"]["steps"] if "upload-artifact" in str(s.get("uses"))}
-    downloaded = {s["with"]["name"] for s in jobs["windows"]["steps"] if "download-artifact" in str(s.get("uses"))}
-    assert downloaded and downloaded <= uploaded
 
 
 def test_every_windows_bundle_names_its_architecture():
     """A bundle step that guessed from the runner could put x64 Python into the ARM64 installer (#18)."""
-    arm = {s["name"]: s for s in _load("package-windows.yml")["jobs"]["windows-arm64"]["steps"] if "name" in s}
-    assert arm["Build the bundle"]["env"]["DOOR_BUNDLE_ARCH"] == "arm64"
+    steps = {s["name"]: s for s in _load("package-windows.yml")["jobs"]["windows"]["steps"] if "name" in s}
+    assert steps["Build the bundle"]["env"]["DOOR_BUNDLE_ARCH"] == "${{ matrix.arch }}"
     builds = [s for s in _steps("package-windows.yml") + _steps("release.yml") if "bundle-python.ps1" in str(s.get("run", ""))]
     assert builds and all("DOOR_BUNDLE_ARCH" in s.get("env", {}) for s in builds)

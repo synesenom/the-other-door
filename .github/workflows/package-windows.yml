@@ -4,8 +4,8 @@ name: Package (Windows)
 # silently for this user (no admin), smoke-test the installed app and run the install test on that same install (#168),
 # then uninstall silently: the app goes, the
 # data folder (%APPDATA%\The other door) stays. Runs on pull requests that change the packaging itself, on main for any change to what goes into the app, and by hand (Actions → Package (Windows) → Run workflow); the installer is
-# kept on the run's page for 14 days. The x64 installer is built once and installed on an x64 runner; the native
-# ARM64 installer is built and installed on a windows-11-arm runner, side by side.
+# kept on the run's page for 14 days. Each installer is built and installed on a runner of its own architecture: x64 on windows-latest, the native
+# ARM64 one on windows-11-arm (the x64 installer, emulated on ARM, is tried by release.yml only).
 on:
   pull_request:
     paths:
@@ -35,10 +35,15 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Build the x64 installer once; its install test then runs on its own runner (#136).
-  build:
-    runs-on: windows-latest
-    timeout-minutes: 60
+  windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, arch: x64 }
+          - { os: windows-11-arm, arch: arm64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 75
     defaults:
       run:
         working-directory: app
@@ -52,65 +57,43 @@ jobs:
           node-version: "22"
           cache: npm
           cache-dependency-path: app/package-lock.json
+
+      # npm ci takes over 2 minutes on the ARM runner, cache or not: unpacking 497 packages on its disk, not the
+      # install scripts (under a second) nor Defender (#167). One restore of node_modules takes seconds; seed-caches.yml
+      # keeps it on main.
+      - name: Restore the app's packages
+        id: modules
+        if: matrix.arch == 'arm64'
+        uses: actions/cache@v6
+        with:
+          path: app/node_modules
+          key: node-modules-windows-arm64-${{ hashFiles('app/package-lock.json') }}
+
+      - name: Install the app's packages
+        if: steps.modules.outputs.cache-hit != 'true'
+        run: npm ci
 
       # The same key as seed-caches.yml, which keeps it on main (#80)
       - name: Restore the bundle's downloads
         uses: actions/cache@v6
         with:
           path: app/.bundle-cache
-          key: bundle-windows-x64-${{ hashFiles('app/scripts/bundle.lock.json', 'src/door/core/downloads/chromium_pin.json', 'poetry.lock') }}
-
-      - name: Install the app's packages
-        run: npm ci
+          key: bundle-windows-${{ matrix.arch }}-${{ hashFiles('app/scripts/bundle.lock.json', 'src/door/core/downloads/chromium_pin.json', 'poetry.lock') }}
 
       - name: Build the bundle
         env:
-          DOOR_BUNDLE_ARCH: x64
+          DOOR_BUNDLE_ARCH: ${{ matrix.arch }}
         run: ./scripts/bundle-python.ps1
 
       - name: Package the installer
-        run: npm run package
-
-      - name: Keep the installer for 14 days
-        uses: actions/upload-artifact@v7
-        with:
-          name: the-other-door-windows
-          path: app/dist/*.exe
-          retention-days: 14
-          if-no-files-found: error
-
-  windows:
-    needs: build
-    runs-on: windows-latest
-    timeout-minutes: 60
-    defaults:
-      run:
-        working-directory: app
-        shell: pwsh
-
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: "22"
-          cache: npm
-          cache-dependency-path: app/package-lock.json
-
-      - name: Install the app's packages
-        run: npm ci
-
-      - uses: actions/download-artifact@v8
-        with:
-          name: the-other-door-windows
-          path: app/dist
+        run: npm run package -- --${{ matrix.arch }}
 
       - name: Unit tests, on this system as the release runs them
         run: npx vitest run
 
       - name: Install it silently, for this user
         run: |
-          $installer = Get-ChildItem dist\The-other-door-*-Windows.exe | Select-Object -First 1
+          $installer = Get-ChildItem dist\The-other-door-*-Windows*.exe | Select-Object -First 1
           Start-Process -Wait -FilePath $installer.FullName -ArgumentList '/S'
           # a per-user install goes under %LOCALAPPDATA%\Programs; find it rather than guess the folder's name
           $exe = Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Programs') -Recurse -Depth 2 -Filter 'the-other-door.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -148,81 +131,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: install-report-windows-x64
-          path: app/install-report
-          retention-days: 14
-          if-no-files-found: ignore
-
-  # Windows on ARM (a Surface Pro 11): the native ARM64 installer, built and installed on a windows-11-arm runner (#18).
-  # The x64 installer, emulated, is tried by release.yml only: it is the build that ARM installs of earlier versions keep.
-  windows-arm64:
-    runs-on: windows-11-arm
-    timeout-minutes: 75
-    defaults:
-      run:
-        working-directory: app
-        shell: pwsh
-
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: "22"
-          cache: npm
-          cache-dependency-path: app/package-lock.json
-
-      # npm ci takes over 2 minutes on this runner, cache or not: unpacking 497 packages on its disk, not the
-      # install scripts (under a second) nor Defender (#167). One restore of node_modules takes seconds; seed-caches.yml
-      # keeps it on main.
-      - name: Restore the app's packages
-        id: modules
-        uses: actions/cache@v6
-        with:
-          path: app/node_modules
-          key: node-modules-windows-arm64-${{ hashFiles('app/package-lock.json') }}
-
-      - name: Install the app's packages
-        if: steps.modules.outputs.cache-hit != 'true'
-        run: npm ci
-
-      # The same key as seed-caches.yml, which keeps it on main (#80)
-      - name: Restore the bundle's downloads
-        uses: actions/cache@v6
-        with:
-          path: app/.bundle-cache
-          key: bundle-windows-arm64-${{ hashFiles('app/scripts/bundle.lock.json', 'src/door/core/downloads/chromium_pin.json', 'poetry.lock') }}
-
-      - name: Build the bundle
-        env:
-          DOOR_BUNDLE_ARCH: arm64
-        run: ./scripts/bundle-python.ps1
-
-      - name: Package the ARM64 installer
-        run: npm run package -- --arm64
-
-      - name: Install it silently, for this user
-        run: |
-          $installer = Get-ChildItem dist\The-other-door-*-Windows-arm64.exe | Select-Object -First 1
-          Start-Process -Wait -FilePath $installer.FullName -ArgumentList '/S'
-          $exe = Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Programs') -Recurse -Depth 2 -Filter 'the-other-door.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
-          if (-not $exe) { throw 'the-other-door.exe was not installed under %LOCALAPPDATA%\Programs' }
-          "DOOR_PACKAGED_APP=$($exe.FullName)" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
-
-      - name: Smoke-test the installed app
-        run: npm run test:package
-
-      - name: The install test
-        run: |
-          $env:DOOR_INSTALLED_APP = $env:DOOR_PACKAGED_APP
-          $env:DEBUG = "pw:browser"   # the app's own output in the log
-          npm run test:install
-
-      - name: Keep the install test's report
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: install-report-windows-arm64
+          name: install-report-windows-${{ matrix.arch }}
           path: app/install-report
           retention-days: 14
           if-no-files-found: ignore

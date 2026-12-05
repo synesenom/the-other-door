@@ -45,8 +45,7 @@ if ($Machine -ne $(if ($Arm) { 'ARM64' } else { 'AMD64' })) { throw "the bundled
 
 # 2. door's packages, from poetry.lock's main group, by hash, wheels only
 $Req = Join-Path $Cache 'requirements.txt'
-$Lines = & $Python (Join-Path $App 'scripts\lock_requirements.py') (Join-Path $Repo 'poetry.lock')
-$Lines | Set-Content -Encoding utf8 $Req
+& $Python (Join-Path $App 'scripts\lock_requirements.py') (Join-Path $Repo 'poetry.lock') | Set-Content -Encoding utf8 $Req
 $env:PIP_CACHE_DIR = Join-Path $Cache 'pip'
 & $Python -s -m pip install --quiet --disable-pip-version-check --no-deps --require-hashes --only-binary=:all: --no-compile -r $Req
 if ($LASTEXITCODE -ne 0) { throw 'pip install failed' }
