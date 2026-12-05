@@ -252,7 +252,7 @@ def serialize_steps(board) -> list[dict]:
     """The steps of a `BoardState` as plain JSON: ``{name, status, detail}`` for each, and for the
     ones that started also ``started_at`` (ISO, UTC), ``finished_at`` (done or failed), ``done``,
     ``total``, ``sites`` (postings per board or feed), ``hosts`` in flight, ``phase``, ``items`` (the
-    boards or sources it reads: ``{id, name, state}``, a running board also its ``activity``) and, for discover, ``request`` / ``requests``. The board must have been folded on the wall clock."""
+    boards or sources it reads: ``{id, name, state}``, a running board also its ``activity``) and, for discover, ``request`` / ``requests`` and, in a pause, ``waiting_until`` (ISO). The board must have been folded on the wall clock."""
     out = []
     for view in board.steps.values():
         item: dict = {"name": view.name, "status": view.status, "detail": view.detail}
@@ -275,6 +275,8 @@ def serialize_steps(board) -> list[dict]:
                 item["request"] = view.request
             if view.requests:
                 item["requests"] = list(view.requests)
+            if view.wait_until:
+                item["waiting_until"] = _iso(view.wait_until)
         out.append(item)
     return out
 

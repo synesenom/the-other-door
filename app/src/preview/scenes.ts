@@ -115,8 +115,8 @@ const RUNNING: Record<RunStep, Omit<StepRow, 'name' | 'status' | 'detail' | 'sta
   },
   // LinkedIn reading
   discover: {
-    request: 'page 3/15',
-    requests: [3, 15],
+    request: 'page 12/150',
+    requests: [12, 150],
     items: [{ id: 'linkedin', name: 'LinkedIn', state: 'running' }],
   },
   follow: { done: 4, total: 6 },
@@ -142,6 +142,13 @@ const RUNNING_SCENES: Scene[] = RUN_STEPS.map((step, i) => ({
   board: runningBoard(step),
   ...(step === 'discover' ? { discoveryUnchosen: [] } : {}),
 }))
+
+/** Discover's source in the middle of a rate-limit wait (the pause ends 90 s after the page loads). */
+function discoverWaiting(): RunBoard {
+  const b = runningBoard('discover')
+  if (b.active) b.steps = b.steps.map((st) => (st.name === 'discover' ? { ...st, request: 'job page 41/150', requests: [41, 150], waiting_until: new Date(Date.now() + 90_000).toISOString() } : st))
+  return b
+}
 
 const CV = fixtures.show_profile.cv.text ?? ''
 const FILE = { token: 'preview-1', name: 'jane-doe-cv.pdf', size: 184_000 }
@@ -202,6 +209,7 @@ export const SCENES: readonly Scene[] = [
   { id: 'settings-drive-conflict', group: 'Settings', title: 'Google Drive: both sides changed, found on opening', start: { destination: 'Settings' }, drive: 'conflict' },
   ...RUNNING_SCENES,
   // LinkedIn chosen and read
+  { id: 'finding-running-discover-waiting', group: 'Finding jobs', title: 'Running, 2. Discover, in a pause', start: { run: { kind: 'running' } }, board: discoverWaiting(), discoveryUnchosen: [] },
   { id: 'finding-flow', group: 'Finding jobs', title: 'The whole run', play: true, start: { findOnOpen: true }, discoveryUnchosen: [] },
   { id: 'finding-summary', group: 'Finding jobs', title: 'Summary', start: { run: { kind: 'summary', record: SAMPLE_RUN } } },
   { id: 'finding-summary-none', group: 'Finding jobs', title: 'Summary, nothing reached the setting', start: { run: { kind: 'summary', record: SAMPLE_RUN_NONE } } },

@@ -17,6 +17,8 @@ export interface StepRow {
   phase?: string
   request?: string
   requests?: [number, number]
+  /** Discover, in a pause between two requests: when it ends (ISO). */
+  waiting_until?: string
   /** The boards or sources a step reads, each with how far it got. */
   items?: StepItem[]
 }
