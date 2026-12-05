@@ -244,9 +244,10 @@ def _follow_core(
     with pipeline.running("follow", total=len(todo), late=late) as step:
         try:
             fresh = [(k, e) for k, e in todo.items() if k not in again]
-            for key, company in again.items():
+            for n, (key, company) in enumerate(again.items(), 1):
                 record(key, _refollow(todo[key], company))
-            detected = iter(_detect(fresh, config, probe, items, on_row=record))
+                progress_mod.report("checking", n, len(todo), stage="candidate")
+            detected = iter(_detect(fresh, config, probe, items, on_row=record, counted=len(again)))
             rows = [_refollow(e, again[k]) if k in again else next(detected) for k, e in todo.items()]
         finally:
             if not dry_run and batch["n"]:
@@ -285,10 +286,12 @@ def _follow_core(
 
 def _detect(
     entries: list[tuple[str, dict]], config: dict, probe: bool, items: list[store.Company], on_row=None,
+    counted: int = 0,
 ) -> list[dict]:
     """The result row of every ``(key, entry)``, detected in parallel: one queue per host, at most
     `PER_PROVIDER` hosts of one provider at once. An unexpected error becomes the row's ``error``.
-    *on_row*, when given, hears ``(key, row)`` as soon as an employer's result is final (on the calling thread)."""
+    *on_row*, when given, hears ``(key, row)`` as soon as an employer's result is final (on the calling thread).
+    *counted* employers of the step were already counted before these (re-follows): the count goes on from there."""
     session = companies_cmd._session() if probe else None
     ctx = companies_cmd.Context(
         hr_aliases=tuple(c.feed.id for c in items if c.status == "followed" and c.feed and c.feed.platform == "hr_manager"),
@@ -303,8 +306,8 @@ def _detect(
         ask = lambda company: careers_ai.ask_careers_url(  # noqa: E731
             company["company"], (company.get("titles") or [None])[0], location)
     lock = threading.Lock()
-    done = [0]
-    total = len(entries)
+    done = [counted]
+    total = counted + len(entries)
     wanted: set[str] = set()   # employers whose every Python check failed: the model is asked later
     answers: dict[str, str | None] = {}
     final = [False]
