@@ -267,6 +267,18 @@ def test_a_discovery_sources_requests_and_pause_reach_the_file_from_its_worker_t
     assert discover["waiting_until"] == "2023-11-14T22:13:23+00:00"
 
 
+def test_a_pause_is_always_written_even_right_after_a_request(tmp_path):
+    path = tmp_path / ".progress.json"
+    now = [1_700_000_000.0]
+    sink = progress.ProgressFile(path, clock=lambda: now[0], wall=lambda: now[0])  # the default throttle
+    _plan(sink)
+    sink.report(Progress("started", 0, 150, site="discover", stage="step", outcome="start"))
+    sink.report(Progress("items", site="discover", stage="items", detail='[["linkedin", "LinkedIn"]]'))
+    sink.report(Progress("page 5/150", 5, 150, site="linkedin", stage="li_request"))
+    sink.report(Progress("rate limited, waiting 90 s", 90, site="linkedin", stage="li_wait"))  # a fast 429
+    assert json.loads(path.read_text())["steps"][1]["waiting_until"] == "2023-11-14T22:14:50+00:00"
+
+
 def test_progress_file_close_stops_the_fold(tmp_path):
     path = tmp_path / ".progress.json"
     sink = progress.ProgressFile(path, min_interval=0, wall=lambda: 1_700_000_000.0)

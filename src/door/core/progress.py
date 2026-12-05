@@ -223,6 +223,7 @@ class ProgressFile:
             if (
                 self._last is not None
                 and event.outcome is None
+                and event.stage != "li_wait"  # a pause is written at once: nothing else comes for its whole length
                 and not final
                 and now - self._last < self._min_interval
             ):
