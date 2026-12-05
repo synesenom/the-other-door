@@ -1,22 +1,40 @@
 {
-  "total": 4,
-  "limit": 15,
-  "page": 1,
-  "pages": 2,
-  "docs": [
-    {
-      "id": "6aa1f3cc961a30471ccb36b8",
-      "title": "Data Scientist",
-      "company": {"name": "Flatpay"},
-      "location": {"address": "Copenhagen, Denmark"},
-      "isRemote": false
-    },
-    {
-      "id": "6a918622eb2ed4dae7b2f5fa",
-      "title": "Data Scientist — Computer Vision",
-      "company": {"name": "Envira "},
-      "location": {"address": "Copenhagen, Denmark"},
-      "isRemote": false
-    }
-  ]
+ "total": 38,
+ "limit": 15,
+ "page": 1,
+ "pages": 3,
+ "docs": [
+  {
+   "id": "6af70399ddbdaaa5a7411b4a",
+   "key": "no-title-08225",
+   "title": "Full-stack Developer",
+   "location": {
+    "country": "Denmark",
+    "locality": "Copenhagen",
+    "address": "Copenhagen, Denmark"
+   },
+   "isRemote": false,
+   "company": {
+    "id": "6af7038865b794a5500e32a1",
+    "key": "aiomic",
+    "name": "Aiomic"
+   }
+  },
+  {
+   "id": "6b059abc4fc1dcaca3eaf2a1",
+   "key": "no-title-03372",
+   "title": "Full-Stack Developer",
+   "location": {
+    "country": "Denmark",
+    "locality": "Copenhagen",
+    "address": "Copenhagen, Denmark"
+   },
+   "isRemote": false,
+   "company": {
+    "id": "661fb9c8ca0512497a73c674",
+    "key": "wallhack",
+    "name": "Wallhack"
+   }
+  }
+ ]
 }

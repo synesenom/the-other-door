@@ -111,9 +111,8 @@ read whole, the employer and place from each new ad's page.
 
 Every board of your country is searched; `find --boards a,b` narrows one run.
 None needs a login: every request is a logged-out read of a public page or feed, over
-plain HTTP. `thehub` is server-rendered: its pages carry the listing in a `window.__NUXT__`
-script, which *The other door* runs in a small embedded JavaScript engine (QuickJS, no browser, no
-window), so it runs alongside the other boards. Only LinkedIn's employer discovery
+plain HTTP. `thehub` is read from the JSON API its own pages use, so it runs alongside the
+other boards. Only LinkedIn's employer discovery
 ([below](#discovery-sources)) reads LinkedIn's logged-out guest endpoints, also over plain HTTP,
 so nothing needs a browser.
 
