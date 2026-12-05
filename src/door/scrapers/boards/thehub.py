@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 """Scraper for The Hub (thehub.io).
 
 The Hub's own site reads two plain JSON endpoints, and so does this scraper (no
