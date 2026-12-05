@@ -240,6 +240,45 @@ def test_a_running_step_carries_its_boards_each_with_how_far_it_got(tmp_path):
                                   "activity": {"kind": "reading", "keyword": "data", "done": 12, "total": 40}}
 
 
+def test_a_discovery_sources_requests_and_pause_reach_the_file_from_its_worker_thread(tmp_path):
+    path = tmp_path / ".progress.json"
+    sink = progress.ProgressFile(path, min_interval=0, wall=lambda: 1_700_000_000.0)
+    progress.register(sink)
+    try:
+        _plan(sink)
+        sink.report(Progress("started", 0, 150, site="discover", stage="step", outcome="start"))
+        sink.report(Progress("items", site="discover", stage="items", detail='[["linkedin", "LinkedIn"]]'))
+
+        def source():  # as `Discovery.start`'s thread does
+            progress.report("linkedin", site="discover", stage="item", outcome="start", detail="linkedin")
+            progress.report("page 12/150", 12, 150, site="linkedin", stage="li_request")
+            progress.report("waiting 3 s", 3, site="linkedin", stage="li_wait")
+
+        worker = threading.Thread(target=source)
+        worker.start()
+        worker.join()
+    finally:
+        progress.unregister(sink)
+    discover = json.loads(path.read_text())["steps"][1]
+    assert discover["requests"] == [12, 150]
+    assert discover["request"] == "page 12/150"
+    assert discover["items"][0]["state"] == "running"
+    # the pause as the moment it ends, for the app to count down to
+    assert discover["waiting_until"] == "2023-11-14T22:13:23+00:00"
+
+
+def test_a_pause_is_always_written_even_right_after_a_request(tmp_path):
+    path = tmp_path / ".progress.json"
+    now = [1_700_000_000.0]
+    sink = progress.ProgressFile(path, clock=lambda: now[0], wall=lambda: now[0])  # the default throttle
+    _plan(sink)
+    sink.report(Progress("started", 0, 150, site="discover", stage="step", outcome="start"))
+    sink.report(Progress("items", site="discover", stage="items", detail='[["linkedin", "LinkedIn"]]'))
+    sink.report(Progress("page 5/150", 5, 150, site="linkedin", stage="li_request"))
+    sink.report(Progress("rate limited, waiting 90 s", 90, site="linkedin", stage="li_wait"))  # a fast 429
+    assert json.loads(path.read_text())["steps"][1]["waiting_until"] == "2023-11-14T22:14:50+00:00"
+
+
 def test_progress_file_close_stops_the_fold(tmp_path):
     path = tmp_path / ".progress.json"
     sink = progress.ProgressFile(path, min_interval=0, wall=lambda: 1_700_000_000.0)

@@ -36,6 +36,16 @@ export function activityText(a: StepActivity): string {
   return a.kind === 'reading' ? `reading ads for '${a.keyword}' (${a.done} of ${a.total})` : `searching '${a.keyword}' (keyword ${a.done} of ${a.total})`
 }
 
+/** What a discovery source is doing beside its name: "searching", "reading job pages", or the pause it is in ("waiting 3 s"). */
+export function sourceText(step: StepRow, now: number): string {
+  const left = step.waiting_until ? Math.ceil((Date.parse(step.waiting_until) - now) / 1000) : 0
+  if (left > 0) return `waiting ${left} s`
+  return step.request?.startsWith('job page') ? 'reading job pages' : 'searching'
+}
+
+/** How far a discovery source is through the requests it may make in a run: "12 of 150 requests". */
+export const requestsText = ([made, total]: [number, number]): string => `${made} of ${total} requests`
+
 const PREPARE_WORDS: [RegExp, string][] = [
   [/^selecting top match/, 'Choosing the best match'],
   [/^estimating the salary/, 'Estimating the salary'],

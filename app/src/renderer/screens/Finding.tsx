@@ -6,7 +6,7 @@ import { scoreText } from '../api'
 import type { RunBoard, RunRecord, StepRow } from '../api'
 import type { DiscoveryChoice } from './onboarding/reducer'
 import { andList, LegalLink } from './discovery-notice'
-import { activityText } from './run-text'
+import { activityText, requestsText, sourceText } from './run-text'
 import { minScoreSetting, minScoreValue } from './minScore'
 
 export type FindingState =
@@ -54,12 +54,8 @@ const skippedText = (reason: string) => (reason.split('; ').every((r) => NOT_CHO
 /** What a running step is doing, in one line: its host, its count, the pass it is in. A step that lists
  *  its sources (Search, Discover) has no count: the list shows how far it got. */
 function runningLine(step: StepRow): string {
-  // discover: what the source is doing, in words
-  if (step.requests) {
-    const source = step.items?.find((it) => it.state === 'running')?.name
-    if (!source) return ''
-    return step.request?.startsWith('job page') ? `Reading job pages on ${source}` : `Searching ${source}`
-  }
+  // discover: how far it is through the requests it may make; what it is doing is said beside its source
+  if (step.requests) return step.requests[1] > 0 ? requestsText(step.requests) : ''
   const parts: string[] = []
   if (step.hosts?.length) parts.push(`Reading ${step.hosts[0]}`)
   if (step.request) parts.push(step.request)
@@ -73,7 +69,8 @@ function runningLine(step: StepRow): string {
 function Row({ step, index, now, unchosen, onChoose }: { step: StepRow; index: number; now: number; unchosen: DiscoveryChoice[]; onChoose?: () => void }) {
   const { status } = step
   // the bar: a step's own count; a step that lists its sources has none (the list shows how far it got)
-  const [done, total] = step.status !== 'running' || step.items?.length ? [0, 0] : [step.done ?? 0, step.total ?? 0]
+  const [done, total] =
+    step.status !== 'running' ? [0, 0] : step.requests ? step.requests : step.items?.length ? [0, 0] : [step.done ?? 0, step.total ?? 0]
   const secs = status === 'running' ? secondsBetween(step.started_at, now) : status === 'done' || status === 'failed' ? secondsBetween(step.started_at, step.finished_at) : null
   const detail = status === 'skipped' ? skippedText(step.detail) : status === 'waiting' ? '' : status === 'running' ? runningLine(step) : step.detail
   // the boards or sources being read, until every one of them is
@@ -110,6 +107,8 @@ function Row({ step, index, now, unchosen, onChoose }: { step: StepRow; index: n
                   {step.sites?.[it.id] ? <span className="muted"> · {step.sites[it.id]}</span> : null}
                   {/* a board's count stands still while it reads ads: say what it is doing */}
                   {it.state === 'running' && it.activity ? <span className="muted"> · {activityText(it.activity)}</span> : null}
+                  {/* a discovery source: searching, reading job pages, or waiting out a pause */}
+                  {it.state === 'running' && step.requests ? <span className="muted"> · {sourceText(step, now)}</span> : null}
                 </span>
               </li>
             ))}

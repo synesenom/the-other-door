@@ -65,11 +65,19 @@ export function playRun(options: PlayOptions): { ended: Promise<void>; stop: () 
   }
   at(0, 'discover', () => {
     begin('discover')
-    Object.assign(row('discover'), { requests: [0, 15], items: [{ id: 'linkedin', name: 'LinkedIn', state: 'running' }] })
+    Object.assign(row('discover'), { requests: [0, 150], items: [{ id: 'linkedin', name: 'LinkedIn', state: 'running' }] })
   })
-  at(1500, 'discover', () => { Object.assign(row('discover'), { request: 'page 4/15', requests: [4, 15] }); say('discover: page 4/15') })
-  at(3000, 'discover', () => { Object.assign(row('discover'), { request: 'page 9/15', requests: [9, 15] }); say('discover: page 9/15') })
-  at(4500, 'discover', () => { Object.assign(row('discover'), { request: 'page 15/15', requests: [15, 15] }); say('discover: page 15/15') })
+  // a request, then a pause (a real run waits 2-4 s between requests; the demo's is shorter, scaled with the script)
+  const request = (text: string, made: number) => {
+    Object.assign(row('discover'), { request: text, requests: [made, 150], waiting_until: undefined })
+    say(`discover: ${text}`)
+  }
+  const pause = (ms: number) => { row('discover').waiting_until = new Date(Date.now() + ms * scale).toISOString() }
+  at(800, 'discover', () => request('page 12/150', 12))
+  at(1800, 'discover', () => { request('page 13/150', 13); pause(1200) })
+  at(3000, 'discover', () => request('job page 41/150', 41))
+  at(3800, 'discover', () => { request('job page 88/150', 88); pause(800) })
+  at(4500, 'discover', () => request('job page 150/150', 150))
   at(4800, 'discover', () => { mark('discover', 'linkedin', 'done'); row('discover').request = '' })
   at(6800, 'discover', () => finish('discover', '6 employers found'))
 

@@ -98,6 +98,10 @@ describe('startDemoRun', () => {
     expect(order).toHaveLength(8)
     const discover = steps('discover')
     expect(discover.at(-1)?.items?.map((i) => i.state)).toEqual(['done'])
+    // its source shows the new display: a budget of 150, a pause with an end, a job-page phase
+    expect(discover.every((s) => !s.requests || s.requests[1] === 150)).toBe(true)
+    expect(discover.some((s) => s.waiting_until)).toBe(true)
+    expect(discover.some((s) => s.request?.startsWith('job page'))).toBe(true)
   })
 
   it('skips the steps it is told to skip', async () => {

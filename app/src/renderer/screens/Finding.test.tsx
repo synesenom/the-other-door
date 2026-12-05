@@ -101,18 +101,23 @@ describe('Finding, a run going', () => {
     expect(within(match).queryByRole('progressbar')).toBeNull()
   })
 
-  it('says in words what Discover does, with no page count and no bar (its sources list shows how far it got)', () => {
+  it('says how far Discover is: what its source does, a bar of the requests made, and the pause it waits out', () => {
     mockDoor({})
     const items = [{ id: 'linkedin', name: 'LinkedIn', state: 'running' as const }]
-    const row = (request: string) => board({ steps: [{ name: 'discover', status: 'running', detail: '', request, requests: [9, 15], items }] })
-    render(<Finding state={{ kind: 'running' }} board={row('page 9/15')} {...handlers()} />)
+    const row = (over: object) => board({ steps: [{ name: 'discover', status: 'running', detail: '', requests: [12, 150], items, ...over }] })
+    render(<Finding state={{ kind: 'running' }} board={row({ request: 'page 12/150' })} {...handlers()} />)
     const discover = within(screen.getByRole('list', { name: 'Steps' })).getAllByRole('listitem')[0]!
-    expect(within(discover).getByText('Searching LinkedIn')).toBeInTheDocument()
-    expect(within(discover).queryByText(/9\/15|page/)).toBeNull()
-    expect(within(discover).queryByRole('progressbar')).toBeNull()
+    expect(within(discover).getByText('12 of 150 requests')).toBeInTheDocument()
+    expect(within(discover).getByRole('list', { name: 'Discover sources' })).toHaveTextContent('LinkedIn · searching')
+    expect(within(discover).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '8')
+    expect(discover).not.toHaveTextContent(/page 12|li_/)
     cleanup()
-    render(<Finding state={{ kind: 'running' }} board={row('job page 9/15')} {...handlers()} />)
-    expect(screen.getByText('Reading job pages on LinkedIn')).toBeInTheDocument()
+    render(<Finding state={{ kind: 'running' }} board={row({ request: 'job page 13/150', requests: [13, 150] })} {...handlers()} />)
+    expect(screen.getByRole('list', { name: 'Discover sources' })).toHaveTextContent('LinkedIn · reading job pages')
+    cleanup()
+    const until = new Date(Date.now() + 3000).toISOString()
+    render(<Finding state={{ kind: 'running' }} board={row({ request: 'page 12/150', waiting_until: until })} {...handlers()} />)
+    expect(screen.getByRole('list', { name: 'Discover sources' })).toHaveTextContent('LinkedIn · waiting 3 s')
   })
 
   it('lists the boards a running step reads, each checked when done', () => {
