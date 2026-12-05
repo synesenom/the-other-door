@@ -199,7 +199,10 @@ each on-topic ad's own page, so its count can stand still for half a minute whil
 bar counts the boards that answered ("3 of 8 boards"). A board resting after it
 refused *The other door* is not listed. Discover lists its sources
 (LinkedIn, profession.hu, …) the same way; they are read one after the other, and Discover
-starts at once and works beside the other steps. A list goes away once everything in it is read.
+starts at once and works beside the other steps. While a source is read, Discover shows how many
+of the run's requests it has made ("12 of 150 requests") with a bar, and beside the source what it
+is doing: "searching", "reading job pages", or "waiting 3 s" in the pause it keeps between requests
+(a longer one when the site asks it to slow down). A list goes away once everything in it is read.
 A source serving your city that you never turned on is listed there too, with a warning mark:
 "LinkedIn (not enabled, enable)"; "enable" opens Settings at Where to find employers, where it is switched on.
 
