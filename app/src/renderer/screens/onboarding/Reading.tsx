@@ -187,6 +187,9 @@ export function Reading({ state, dispatch, onDone, onBack }: Props) {
         <div role="alert">
           <p className="error">{named(`Your sources could not be read: ${draftError}`)}</p>
           <div className="actions">
+            <button type="button" className="secondary" onClick={onBack}>
+              Choose other files
+            </button>
             <button type="button" className="secondary" onClick={() => void read()}>
               Try again
             </button>

@@ -153,6 +153,13 @@ describe('Reading', () => {
     expect(h.call).toHaveBeenCalledWith('infer_basics', {})
   })
 
+  it('a failed draft can go back to choose other files', async () => {
+    const h = setup({ draft_cv: () => { throw new Error('cv.pdf has no text, only pictures of the text.') } })
+    await screen.findByRole('alert')
+    await userEvent.click(screen.getByRole('button', { name: 'Choose other files' }))
+    expect(h.onBack).toHaveBeenCalled()
+  })
+
   it('no sources: no draft, and the review asks the rest', async () => {
     const h = setup({ infer_basics: { ...basics, name: null, email: null, location: null, missing: ['name', 'email', 'location'] } }, { step: 'reading' })
     await waitFor(() => expect(h.onDone).toHaveBeenCalled())

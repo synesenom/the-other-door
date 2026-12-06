@@ -77,8 +77,8 @@ _MIN_CHARS_A_PAGE = 20  # fewer letters and digits than this a page: no text of 
 
 def no_text_error(names: list[str]) -> ValueError:
     """What a file that holds only pictures of its text is refused with."""
-    return ValueError(f"no text could be read in {', '.join(names)}, only pictures of it. Give the file your CV was "
-                      "written in, or a PDF saved from it with Save as PDF.")
+    return ValueError(f"{' and '.join(names)} {'has' if len(names) == 1 else 'have'} no text, only pictures of the "
+                      "text. Give the file your CV was written in, or a PDF saved from it with Save as PDF.")
 
 
 def _readable(text: str) -> bool:

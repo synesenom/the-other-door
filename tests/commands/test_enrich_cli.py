@@ -415,6 +415,6 @@ def test_propose_from_a_file_with_no_text_says_so_and_asks_no_enricher(env, monk
     _answer(monkeypatch, calls=calls)
     blank = tmp_path / "scan.md"
     blank.write_text("  \n")
-    with pytest.raises(ValueError, match="no text could be read in scan.md"):
+    with pytest.raises(ValueError, match="scan.md has no text"):
         enrich_cmd._enrich_core(files=[str(blank)], profile_dir=env.profile_dir)
     assert calls == []

@@ -490,7 +490,7 @@ def test_a_draft_from_files_with_no_text_says_so_and_asks_no_drafter(env, monkey
     _docx(env.tmp / "cv.docx", [" "])
     calls = []
     _answer(monkeypatch, calls=calls)
-    with pytest.raises(ValueError, match="no text could be read in cv.docx"):
+    with pytest.raises(ValueError, match="cv.docx has no text"):
         cv_cmd._draft_cv_core([str(env.tmp / "cv.docx")])
     assert calls == []
 
