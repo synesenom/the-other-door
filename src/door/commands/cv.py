@@ -61,7 +61,8 @@ def _extract_text(path: Path) -> str:
         raise FileNotFoundError(f"{path}: no such file")
     if suffix == ".pdf":
         text = pdf_draft.draft_text(path)
-        if not _readable(text):  # its letters drawn as shapes ("Print to PDF") or scanned: read pictures of its pages
+        # its letters drawn as shapes ("Print to PDF") or scanned, a page number left at most: read pictures of its pages
+        if sum(c.isalnum() for c in text) < _MIN_CHARS_A_PAGE * pdf_render.get_page_count(path):
             text = claude_cli.ask("cv-transcriber", f"The pages of {path.name}.", feature="cv_pictures",
                                   images=pdf_render.page_pngs(path))
     elif suffix == ".docx":
@@ -69,6 +70,15 @@ def _extract_text(path: Path) -> str:
     else:
         text = _decode_text_file(path.read_bytes()).strip()
     return text if _readable(text) else ""
+
+
+_MIN_CHARS_A_PAGE = 20  # fewer letters and digits than this a page: no text of its own (a CV page has hundreds)
+
+
+def no_text_error(names: list[str]) -> ValueError:
+    """What a file that holds only pictures of its text is refused with."""
+    return ValueError(f"no text could be read in {', '.join(names)}, only pictures of it. Give the file your CV was "
+                      "written in, or a PDF saved from it with Save as PDF.")
 
 
 def _readable(text: str) -> bool:
@@ -254,9 +264,7 @@ def _draft_cv_core(
             parts.append(f"Source file {source}:\n<<<\n{text}\n>>>")
 
     if not urls and not any(d["chars"] for d in described):
-        names = ", ".join(Path(d["source"]).name for d in described)
-        raise ValueError(f"no text could be read in {names}, only pictures of it. Give the file your CV was written "
-                         "in, or a PDF saved from it with Save as PDF.")
+        raise no_text_error([Path(d["source"]).name for d in described])
 
     # the pages are read first by a call that sees none of the files (#549); the call below has them and no tools
     pages = page_reader.read(urls, model=model, profile_dir=profile_dir)

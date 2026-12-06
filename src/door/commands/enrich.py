@@ -121,7 +121,10 @@ def _propose(urls, files, *, config, cv_path, profile_dir, model, timeout_s) -> 
         raise FileNotFoundError(f"{cv_path} not found (profile/cv.md): set up the profile first")
     cv_text = cv_path.read_text(encoding="utf-8")
     # a CV file is read here, like draft_cv's; its text goes in the prompt
-    read = [f"CV file {Path(f).name}:\n<<<\n{cv_cmd._extract_text(Path(f))}\n>>>\n\n" for f in files]
+    texts = {Path(f).name: cv_cmd._extract_text(Path(f)) for f in files}
+    if empty := [name for name, text in texts.items() if not text]:
+        raise cv_cmd.no_text_error(empty)
+    read = [f"CV file {name}:\n<<<\n{text}\n>>>\n\n" for name, text in texts.items()]
     # the pages are read first by a call that sees none of this (#549); the call below has the CV and no tools
     pages = page_reader.read(urls, model=model, profile_dir=profile_dir)
 

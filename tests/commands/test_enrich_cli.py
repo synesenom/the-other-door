@@ -408,3 +408,13 @@ def test_a_new_section_is_written_with_its_title_alone_and_the_rules_ask_for_no_
 def test_clean_keeps_the_title_when_the_model_wrote_a_marker_anyway():
     [p] = enrich_cmd._clean_proposals([{"section": "Toolbox <!-- kind: skills -->", "text": "SQL", "source": "x"}], "")
     assert p["section"] == "Toolbox" and "kind" not in p
+
+
+def test_propose_from_a_file_with_no_text_says_so_and_asks_no_enricher(env, monkeypatch, tmp_path):
+    calls = []
+    _answer(monkeypatch, calls=calls)
+    blank = tmp_path / "scan.md"
+    blank.write_text("  \n")
+    with pytest.raises(ValueError, match="no text could be read in scan.md"):
+        enrich_cmd._enrich_core(files=[str(blank)], profile_dir=env.profile_dir)
+    assert calls == []

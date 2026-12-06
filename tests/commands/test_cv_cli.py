@@ -500,3 +500,29 @@ def test_a_draft_goes_on_without_a_file_with_no_text_and_names_it(env, monkeypat
     _answer(monkeypatch)
     result = cv_cmd._draft_cv_core([str(env.tmp / "cv.docx"), str(env.tmp / "old-cv.pdf")])
     assert [s["chars"] for s in result["sources"]] == [0, len(cv_cmd._extract_text(env.tmp / "old-cv.pdf"))]
+
+
+def test_a_pdf_of_shapes_with_only_page_numbers_as_text_is_read_from_pictures(tmp_path, monkeypatch):
+    make_pdf(tmp_path / "cv.pdf", ["1", "2"])
+    calls = []
+    _picture_reader(monkeypatch, "Jane Doe", calls)
+    assert cv_cmd._extract_text(tmp_path / "cv.pdf") == "Jane Doe"
+    assert [c["feature"] for c in calls] == ["cv_pictures"]
+
+
+def test_a_pdf_with_one_short_line_a_page_is_still_its_own_text(tmp_path, monkeypatch):
+    calls = []
+    _picture_reader(monkeypatch, "anything", calls)
+    make_pdf(tmp_path / "cv.pdf", ["Jane Doe, Lead Data Scientist at Acme since 2021, Copenhagen"])
+    assert "Lead Data Scientist" in cv_cmd._extract_text(tmp_path / "cv.pdf")
+    assert calls == []
+
+
+def test_a_failed_picture_reading_fails_the_draft(env, monkeypatch):
+    make_pdf(env.tmp / "cv.pdf", [""])
+
+    def fail(*a, **k):
+        raise claude_cli.ClaudeError("claude exited 1: overloaded")
+    monkeypatch.setattr(claude_cli, "run", fail)
+    with pytest.raises(claude_cli.ClaudeError, match="overloaded"):
+        cv_cmd._draft_cv_core([str(env.tmp / "cv.pdf")])
