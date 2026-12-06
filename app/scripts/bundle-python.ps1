@@ -1,7 +1,7 @@
-# Windows twin of bundle-python.sh (#355, #223): builds app\resources\ for x64 Windows.
+# Windows twin of bundle-python.sh (#355, #223): builds app\resources\ for the machine it runs on, x64 or ARM64 Windows (no cross-building).
 #   python\   python-build-standalone 3.12 (python.exe at its root) with door's locked packages, by hash, wheels only
 #   door\   src\ (the prompts in src\door\prompts\ with it) and profile.example\, as in a checkout
-#   bin\      chromium\ (the Chromium headless shell that prints CVs, #165; win64 also runs on Windows on ARM)
+#   bin\      chromium\ (the Chromium headless shell that prints CVs, #165; Chrome for Testing has no Windows ARM build: win64, emulated, on ARM too)
 # Pinned in scripts\bundle.lock.json; downloads cached in app\.bundle-cache\ (DOOR_BUNDLE_CACHE).
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -11,8 +11,12 @@ $Repo = Resolve-Path (Join-Path $App '..')
 $Out = Join-Path $App 'resources'
 $Cache = if ($env:DOOR_BUNDLE_CACHE) { $env:DOOR_BUNDLE_CACHE } else { Join-Path $App '.bundle-cache' }
 $Lock = Get-Content (Join-Path $App 'scripts\bundle.lock.json') -Raw | ConvertFrom-Json
-$Triple = 'x86_64-pc-windows-msvc'
-if ($env:PROCESSOR_ARCHITECTURE -ne 'AMD64') { throw "bundle-python.ps1: only x64 Windows is packaged here" }
+# The workflow names the installer's architecture (DOOR_BUNDLE_ARCH: arm64 or x64); by hand it is the machine's.
+$Want = if ($env:DOOR_BUNDLE_ARCH) { $env:DOOR_BUNDLE_ARCH } elseif ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64' } else { 'x64' }
+if ($Want -notin 'arm64', 'x64') { throw "bundle-python.ps1: DOOR_BUNDLE_ARCH is arm64 or x64, not $Want" }
+$Arm = $Want -eq 'arm64'
+$Triple = if ($Arm) { 'aarch64-pc-windows-msvc' } else { 'x86_64-pc-windows-msvc' }
+if (-not $Arm -and $env:PROCESSOR_ARCHITECTURE -ne 'AMD64') { throw "bundle-python.ps1: only x64 and ARM64 Windows are packaged" }
 
 function Fetch([string]$Url, [string]$Want) {
   New-Item -ItemType Directory -Force -Path $Cache | Out-Null
@@ -35,6 +39,9 @@ $Py = $Lock.python
 $PyUrl = $Py.url.Replace('{tag}', $Py.tag).Replace('{version}', $Py.version).Replace('{triple}', $Triple)
 tar -xzf (Fetch $PyUrl $Py.sha256.$Triple) -C $Out
 $Python = Join-Path $Out 'python\python.exe'
+# the installer is only what it says: its python.exe must be the architecture asked for
+$Machine = (& $Python -c 'import platform; print(platform.machine())').Trim()
+if ($Machine -ne $(if ($Arm) { 'ARM64' } else { 'AMD64' })) { throw "the bundled python.exe is $Machine, not the $Want build asked for" }
 
 # 2. door's packages, from poetry.lock's main group, by hash, wheels only
 $Req = Join-Path $Cache 'requirements.txt'

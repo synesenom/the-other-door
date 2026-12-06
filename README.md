@@ -43,7 +43,7 @@ the one you prefer, or mix them.
 ### Desktop app
 
 Download the installer for your computer from the [latest release](https://github.com/synesenom/the-other-door/releases/latest)
-(macOS `.dmg`, Windows `.exe`, Linux AppImage or `.deb`) and open it. It carries everything *The other door*
+(macOS `.dmg`, Windows `.exe`: two, x64 and ARM such as a Surface Pro 11, Linux AppImage or `.deb`) and open it. It carries everything *The other door*
 needs; the first launch installs the `claude` CLI if it is missing, signs you in to your plan and
 sets up your profile. On macOS, allow it once the first time you open it
 ([how](docs/manual-app.md#opening-it-on-macos-the-first-time)). The app's screens, where

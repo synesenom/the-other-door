@@ -13,6 +13,8 @@ const DIST = [
   'the-other-door-0.1.1-mac-x64.dmg',
   'The-other-door-0.1.1-Windows.exe',
   'The-other-door-0.1.1-Windows.exe.blockmap',
+  'The-other-door-0.1.1-Windows-arm64.exe',
+  'The-other-door-0.1.1-Windows-arm64.exe.blockmap',
   'The-other-door-0.1.1-Linux.AppImage',
   'the-other-door-0.1.1-linux-amd64.deb',
   'latest-mac.yml',
@@ -26,8 +28,10 @@ describe('pickInstaller', () => {
     expect(pickInstaller(DIST, 'darwin', 'x64')).toBe('the-other-door-0.1.1-mac-x64.dmg')
   })
 
-  it('takes the x64 build on Windows on ARM, which runs it emulated', () => {
-    expect(pickInstaller(DIST, 'win32', 'arm64')).toBe('The-other-door-0.1.1-Windows.exe')
+  it('takes the ARM build on Windows on ARM, the x64 one on x64 and where there is no ARM build', () => {
+    expect(pickInstaller(DIST, 'win32', 'arm64')).toBe('The-other-door-0.1.1-Windows-arm64.exe')
+    expect(pickInstaller(DIST, 'win32', 'x64')).toBe('The-other-door-0.1.1-Windows.exe')
+    expect(pickInstaller(DIST.filter((f) => !f.includes('arm64.exe')), 'win32', 'arm64')).toBe('The-other-door-0.1.1-Windows.exe')
   })
 
   it('takes the AppImage on Linux unless the .deb is asked for', () => {
@@ -162,6 +166,17 @@ describe('uninstallFailures', () => {
     let n = 0
     const f = uninstallFailures(plan({}), 'win32', { run: () => undefined, exists: () => ++n < 3, wait: () => undefined })
     expect(f).toEqual([])
+  })
+
+  it('on Windows waits past 30 s for a slow uninstaller (emulated NSIS on ARM took minutes to install) before giving up', () => {
+    let n = 0
+    const f = uninstallFailures(plan({}), 'win32', { run: () => undefined, exists: () => ++n < 120, wait: () => undefined })
+    expect(f).toEqual([])
+  })
+
+  it('on Windows names what still runs from the folder when it is left behind', () => {
+    const f = uninstallFailures(plan({}), 'win32', { run: () => undefined, exists: () => true, wait: () => undefined, holders: () => '42 Au_.exe' })
+    expect(f).toEqual(['the uninstaller left C:\\root\\app behind; still running: 42 Au_.exe'])
   })
 
   it('carries on after a failed command and reports a folder left behind with it', () => {

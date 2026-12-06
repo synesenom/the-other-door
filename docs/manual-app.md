@@ -69,7 +69,7 @@ and signs you in to your Claude plan.
   *The other door* into Applications. The first time you open it, macOS refuses: allow it once as in
   [Opening it on macOS the first time](#opening-it-on-macos-the-first-time). The `claude` installer
   needs macOS 13 or later; on 12, install Claude Code another way first.
-- **Windows** (10 or 11, x64): run the installer; it installs for you only, without an admin prompt.
+- **Windows** (10 or 11): run the installer (`-Windows.exe` for Intel and AMD, `-Windows-arm64.exe` for ARM machines such as a Surface Pro 11); it installs for you only, without an admin prompt.
   SmartScreen may warn the first time: More info → Run anyway.
 - **Linux** (x64): the AppImage (make it executable and run it; on Ubuntu 24.04 and later it needs FUSE 2
   first: `sudo apt install libfuse2t64`) or the `.deb` (`sudo apt install ./the-other-door-….deb`).

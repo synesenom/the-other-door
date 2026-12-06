@@ -12,6 +12,8 @@ import json
 import time
 from pathlib import Path
 
+import calllog
+
 MAX_ASKS = 25
 
 
@@ -26,8 +28,7 @@ def install(module, world: Path) -> None:
             return {}
 
     def log(name: str) -> None:
-        with (world / "calls.jsonl").open("a", encoding="utf-8") as f:
-            f.write(json.dumps({"kind": "prompt", "name": name, "at": time.time()}) + "\n")
+        calllog.append(world, {"kind": "prompt", "name": name, "at": time.time()})
 
     def answer(name: str, default):
         log(name)

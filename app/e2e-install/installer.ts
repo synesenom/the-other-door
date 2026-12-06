@@ -32,8 +32,9 @@ function newer(a: number[], b: number[]): number {
 /**
  * The installer to test among the files of `dist/` (the release's names: `the-other-door-<v>-mac-<arch>.dmg`,
  * `the-other-door-<v>-linux-amd64.deb`, and for Windows and the AppImage, which carry no architecture,
- * `The-other-door-<v>-Windows.exe`, `The-other-door-<v>-Linux.AppImage`; #17): this system's, this
- * architecture's (Windows takes the x64 build anywhere: on ARM it runs emulated; the AppImage is x64 only),
+ * `The-other-door-<v>-Windows.exe` (x64) and `The-other-door-<v>-Windows-arm64.exe`, `The-other-door-<v>-Linux.AppImage`;
+ * #17): this system's, this architecture's (Windows on ARM takes the ARM build, else the x64 one, which runs
+ * emulated; the AppImage is x64 only),
  * the newest version. `kind` picks between a system's kinds (Linux: AppImage, else `.deb`).
  */
 export function pickInstaller(files: string[], platform: string, arch: string, kind?: Kind): string | null {
@@ -45,11 +46,11 @@ export function pickInstaller(files: string[], platform: string, arch: string, k
       .filter((f) => {
         const lower = f.toLowerCase()
         if (kindOf(f) !== k || !lower.includes(`-${os}`)) return false
-        if (k === 'exe') return lower.includes(`-${os}.`) || lower.includes(`-${os}-x64.`)
+        if (k === 'exe') return lower.includes(`-${os}.`) || lower.includes(`-${os}-x64.`) || (arch === 'arm64' && lower.includes(`-${os}-arm64.`))
         if (k === 'appimage') return arch === 'x64' && (lower.includes(`-${os}.`) || builds.some((b) => lower.includes(`-${os}-${b}.`)))
         return builds.some((b) => f.includes(`-${os}-${b}.`))
       })
-      .sort((a, b) => newer(versionOf(a), versionOf(b)))
+      .sort((a, b) => newer(versionOf(a), versionOf(b)) || Number(b.includes(`-${arch}.`)) - Number(a.includes(`-${arch}.`)))
     if (found[0]) return found[0]
   }
   return null
@@ -226,12 +227,17 @@ export interface UninstallIo {
   run: (argv: string[]) => void
   exists: (path: string) => boolean
   wait: (ms: number) => void
+  /** What still runs from or on the install folder, for the message when it is left behind (Windows). */
+  holders?: (dir: string) => string
 }
+
+/** How long the Windows uninstaller gets to remove the install folder: emulated NSIS on ARM took 5 minutes to install. */
+const UNINSTALL_WAIT_S = 300
 
 /**
  * Run the plan's uninstall commands and return what went wrong (empty = clean). On Windows the NSIS uninstaller
  * hands over to a temporary copy and returns at once, so the install folder (which it must remove) is polled for
- * up to 30 s before it counts as left behind. That folder is `root\app`, the installer's `/D=`, not `root`
+ * up to 5 minutes before it counts as left behind. That folder is `root\app`, the installer's `/D=`, not `root`
  * itself: `root` is the test's own throwaway folder, which the uninstaller never touches and teardown removes.
  * The .deb's folder under /opt, /usr/bin link and launcher are checked after `apt-get remove`, which returns only
  * when it is done.
@@ -247,8 +253,11 @@ export function uninstallFailures(plan: Plan, platform: string, io: UninstallIo)
   }
   if (platform === 'win32' && plan.root) {
     const dir = win32.dirname(plan.executable)
-    for (let i = 0; i < 30 && io.exists(dir); i++) io.wait(1000)
-    if (io.exists(dir)) failures.push(`the uninstaller left ${dir} behind`)
+    for (let i = 0; i < UNINSTALL_WAIT_S && io.exists(dir); i++) io.wait(1000)
+    if (io.exists(dir)) {
+      const running = io.holders?.(dir)
+      failures.push(`the uninstaller left ${dir} behind${running ? `; still running: ${running}` : ''}`)
+    }
   }
   // the .deb: apt-get remove is synchronous, so what the package put on the system is checked once (#117): its
   // folder under /opt, the /usr/bin link its postinst made (update-alternatives or ln) and its postrm removes, and

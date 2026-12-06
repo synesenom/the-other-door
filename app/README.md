@@ -100,8 +100,11 @@ scripts/check-bundle.sh    # imports, the MCP handshake, doctor (with its Chromi
 - `door/` is `src/`, the prompts in `src/door/prompts/` (they go with `src/`) and `profile.example/`, laid out as in a checkout.
 - `bin/` is `chromium/`, the Chrome for Testing headless shell that
   prints CVs (#165), pinned in `src/door/core/downloads/chromium_pin.json` (the one pin, also what `doctor --fix` installs;
-  not in `bundle.lock.json`): an estimated 105-128 MB more per installer zipped and about 200 MB unpacked. On Windows on ARM the
-  win64 shell runs under emulation.
+  not in `bundle.lock.json`): an estimated 105-128 MB more per installer zipped and about 200 MB unpacked. Chrome for Testing has
+  no Windows ARM build, so the Windows on ARM installer carries the win64 shell, which runs under emulation. That installer
+  (`The-other-door-<version>-Windows-arm64.exe`, built with `--arm64` on a `windows-11-arm` runner) otherwise has native
+  Python and packages. `latest.yml` lists both Windows installers (`scripts/merge-update-manifests.cjs`):
+  electron-updater takes the `.exe` with the machine's architecture in its name, else the first (x64).
 - Versions and sha256s are pinned in `scripts/bundle.lock.json` (from each release's metadata); a download
   that does not match is refused.
 - No cross-building: each system builds its own. The app starts it through `resolvePackagedSpawn`
@@ -128,7 +131,8 @@ overrides it, which is how the smoke test runs it on a temp folder with the stan
 
 `test:package` checks an unpacked app; the install test takes the file a user downloads. CI runs it on every
 installer (#18): the package workflows on each build (macOS arm64, Windows x64, Linux AppImage and
-`.deb`, and the Windows installer on `windows-11-arm`, emulated), and `release.yml` on what a tag ships. Locally:
+`.deb`, and the Windows on ARM installer natively on `windows-11-arm`), and `release.yml` on what a tag ships, plus the
+x64 Windows installer, emulated, on `windows-11-arm` (ARM installs of earlier versions keep taking it). Locally:
 
 ```sh
 npm run package         # or DOOR_INSTALLER=<file> for an installer from a draft release
@@ -158,7 +162,7 @@ environment) and stops the server already running; the app starts it again throu
 starts from an empty world can run this way too with `DOOR_INSTALLED_APP=<executable>` (`journeys/fixtures.ts`).
 
 Where to run it: macOS on Apple silicon natively (a clean VM, e.g. Tart, is optional); Windows x64 and Windows on
-ARM (the x64 build, emulated) in a Windows 11 VM; Linux x64 on an x64 machine or VM (an AppImage needs `libfuse2`).
+ARM (the ARM64 build) in a Windows 11 VM; Linux x64 on an x64 machine or VM (an AppImage needs `libfuse2`).
 Each machine needs a checkout and `npm ci` in `app/`; nothing of the checkout's Python is used. Not covered: the
 real Claude sign-in and real scoring (a plan login), and live job boards (`scripts/country_smoke.py`).
 
