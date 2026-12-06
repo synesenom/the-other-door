@@ -18,6 +18,8 @@ from pathlib import Path
 
 import pypdfium2 as pdfium
 
+from door.core import utils
+
 
 _RENDER_DPI = 150
 # pdfium marks a hyphen it took for a soft one (a word broken over two lines) with U+FFFE
@@ -103,16 +105,8 @@ def render_pdf_pages(pdf_path: Path, output_dir: Path) -> list[Path]:
         FileNotFoundError: If *pdf_path* does not exist.
     """
     pdf_path = Path(pdf_path)
-    output_dir = Path(output_dir)
-    doc = open_pdf(pdf_path)
-    stem = pdf_path.stem
     results: list[Path] = []
-    try:
-        for i, page in enumerate(doc):
-            image = page.render(scale=_RENDER_DPI / 72).to_pil()
-            png_path = output_dir / f"{stem}_page_{i + 1}.png"
-            image.save(png_path, format="PNG")
-            results.append(png_path)
-    finally:
-        doc.close()
+    for i, png in enumerate(page_pngs(pdf_path)):
+        results.append(Path(output_dir) / f"{pdf_path.stem}_page_{i + 1}.png")
+        utils.write_atomic(results[-1], png)
     return results
