@@ -187,6 +187,9 @@ export function Reading({ state, dispatch, onDone, onBack }: Props) {
         <div role="alert">
           <p className="error">{named(`Your sources could not be read: ${draftError}`)}</p>
           <div className="actions">
+            <button type="button" className="secondary" onClick={onBack}>
+              Choose other files
+            </button>
             <button type="button" className="secondary" onClick={() => void read()}>
               Try again
             </button>
@@ -204,7 +207,7 @@ export function Reading({ state, dispatch, onDone, onBack }: Props) {
         </div>
       )}
       {empty.map((s) => (
-        <p key={s.source} className="small muted">{`${s.source}: no text found in this file (a scanned PDF?)`}</p>
+        <p key={s.source} className="small muted">{`${s.source}: no text found in this file, only pictures of it`}</p>
       ))}
     </Frame>
   )

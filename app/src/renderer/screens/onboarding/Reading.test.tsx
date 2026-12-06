@@ -134,10 +134,10 @@ describe('Reading', () => {
 
   it('names a file it found no text in, while it reads on', async () => {
     setup({
-      draft_cv: { ...draft, sources: [{ source: 'scan.pdf', kind: 'file', chars: 0 }, { source: 'cv.txt', kind: 'file', chars: 900 }] },
+      draft_cv: { ...draft, sources: [{ source: 'scan.docx', kind: 'file', chars: 0 }, { source: 'cv.txt', kind: 'file', chars: 900 }] },
       infer_basics: () => new Promise(() => {}),
     })
-    expect(await screen.findByText('scan.pdf: no text found in this file (a scanned PDF?)')).toBeInTheDocument()
+    expect(await screen.findByText('scan.docx: no text found in this file, only pictures of it')).toBeInTheDocument()
     expect(screen.queryByText(/cv\.txt: no text/)).toBeNull()
   })
 
@@ -151,6 +151,13 @@ describe('Reading', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Go on without a draft' }))
     await waitFor(() => expect(tools(h)).toContain('infer_basics'))
     expect(h.call).toHaveBeenCalledWith('infer_basics', {})
+  })
+
+  it('a failed draft can go back to choose other files', async () => {
+    const h = setup({ draft_cv: () => { throw new Error('cv.pdf has no text, only pictures of the text.') } })
+    await screen.findByRole('alert')
+    await userEvent.click(screen.getByRole('button', { name: 'Choose other files' }))
+    expect(h.onBack).toHaveBeenCalled()
   })
 
   it('no sources: no draft, and the review asks the rest', async () => {

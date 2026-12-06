@@ -269,7 +269,7 @@ export function Review({ state, profile, dispatch, onSaved, onBack }: Props) {
         {empty.length > 0 && (
           <ul className="small" aria-label="Files without text">
             {empty.map((s, i) => (
-              <li key={i}>{`${basename(s.source)}: no text found in this file (a scanned PDF?)`}</li>
+              <li key={i}>{`${basename(s.source)}: no text found in this file, only pictures of it`}</li>
             ))}
           </ul>
         )}

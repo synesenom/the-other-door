@@ -12,10 +12,13 @@ Pages are rendered at 150 DPI.
 
 from __future__ import annotations
 
+import io
 import re
 from pathlib import Path
 
 import pypdfium2 as pdfium
+
+from door.core import utils
 
 
 _RENDER_DPI = 150
@@ -71,6 +74,20 @@ def page_texts(pdf_path: Path) -> list[str]:
         doc.close()
 
 
+def page_pngs(pdf_path: Path) -> list[bytes]:
+    """Every page of *pdf_path* as PNG bytes at `_RENDER_DPI`: pictures of the pages for a model to read."""
+    doc = open_pdf(pdf_path)
+    try:
+        pngs = []
+        for page in doc:
+            buffer = io.BytesIO()
+            page.render(scale=_RENDER_DPI / 72).to_pil().save(buffer, format="PNG")
+            pngs.append(buffer.getvalue())
+        return pngs
+    finally:
+        doc.close()
+
+
 def render_pdf_pages(pdf_path: Path, output_dir: Path) -> list[Path]:
     """Render every page of *pdf_path* to a PNG image in *output_dir*.
 
@@ -88,16 +105,8 @@ def render_pdf_pages(pdf_path: Path, output_dir: Path) -> list[Path]:
         FileNotFoundError: If *pdf_path* does not exist.
     """
     pdf_path = Path(pdf_path)
-    output_dir = Path(output_dir)
-    doc = open_pdf(pdf_path)
-    stem = pdf_path.stem
     results: list[Path] = []
-    try:
-        for i, page in enumerate(doc):
-            image = page.render(scale=_RENDER_DPI / 72).to_pil()
-            png_path = output_dir / f"{stem}_page_{i + 1}.png"
-            image.save(png_path, format="PNG")
-            results.append(png_path)
-    finally:
-        doc.close()
+    for i, png in enumerate(page_pngs(pdf_path)):
+        results.append(Path(output_dir) / f"{pdf_path.stem}_page_{i + 1}.png")
+        utils.write_atomic(results[-1], png)
     return results

@@ -1296,3 +1296,12 @@ def test_the_first_look_scores_with_the_preferences(init_env, prompts, wizard_ca
 
 def test_parse_cv_titles_carry_no_recorded_kind():
     assert profile_cmd._parse_cv("# A\n\n## Toolbox <!-- kind: skills -->\n\n- x\n")["sections"][0]["title"] == "Toolbox"
+
+
+def test_init_names_a_source_file_with_no_text(init_env, prompts, monkeypatch, wizard_calls):
+    _stop_at_first_run(monkeypatch)
+    wizard_calls.sources = [{"source": "/x/scan.docx", "kind": "file", "chars": 0},
+                            {"source": "https://github.com/jane", "kind": "url"}]
+    prompts.answers.update(cv_sources="/x/scan.docx, https://github.com/jane")
+    text = result_text(CliRunner().invoke(cli, ["init"]))
+    assert "scan.docx: no text found in this file, only pictures of it" in text

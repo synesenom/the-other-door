@@ -51,7 +51,7 @@ Set up as in [Getting started](../README.md#getting-started) (`./scripts/setup.s
 
 `init` follows the same three parts as the other two ways in, writing only at the end:
 
-1. **Your sources**: your latest CV file (PDF, DOCX, Markdown), a LinkedIn "Save to PDF" export,
+1. **Your sources**: your latest CV file (PDF, DOCX, Markdown; a PDF with no text, such as a scan, is read from pictures of its pages), a LinkedIn "Save to PDF" export,
    your website or online portfolio. If Claude is missing or you are signed out, it offers to fix
    that first.
 2. **Reading them**: `claude -p` calls draft the CV (nothing invented, gaps marked `TODO`), read your

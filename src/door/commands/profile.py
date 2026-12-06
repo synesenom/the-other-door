@@ -485,6 +485,9 @@ def _draft_from_sources(answers: dict) -> None:
             break
         except (ValueError, FileNotFoundError, claude_cli.ClaudeError) as exc:
             click.echo(common.plain(f"Error: {exc}"), err=True)
+    for source in result["sources"]:
+        if source.get("chars") == 0:
+            click.echo(common.plain(f"{Path(source['source']).name}: no text found in this file, only pictures of it"))
     answers.update(draft_path=result["draft_path"], provenance=result["provenance"], todos=result["todos"])
     urls = [s for s in sources if common._is_url(s) and not re.match(r"https?://([^/]+\.)?linkedin\.", s, re.IGNORECASE)]
     if urls:
