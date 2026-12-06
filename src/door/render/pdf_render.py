@@ -12,6 +12,7 @@ Pages are rendered at 150 DPI.
 
 from __future__ import annotations
 
+import io
 import re
 from pathlib import Path
 
@@ -67,6 +68,20 @@ def page_texts(pdf_path: Path) -> list[str]:
     doc = open_pdf(pdf_path)
     try:
         return [clean_text(page.get_textpage().get_text_range()) for page in doc]
+    finally:
+        doc.close()
+
+
+def page_pngs(pdf_path: Path, dpi: int = 110) -> list[bytes]:
+    """Every page of *pdf_path* as PNG bytes at *dpi*: pictures of the pages for a model to read."""
+    doc = open_pdf(pdf_path)
+    try:
+        pngs = []
+        for page in doc:
+            buffer = io.BytesIO()
+            page.render(scale=dpi / 72).to_pil().save(buffer, format="PNG")
+            pngs.append(buffer.getvalue())
+        return pngs
     finally:
         doc.close()
 

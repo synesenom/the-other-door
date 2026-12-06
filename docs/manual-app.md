@@ -149,7 +149,7 @@ with npm (`claude.cmd`) cannot be started from the app, so sign in from a termin
    **About you** (name, email, city, hybrid, remote only or on site, a photo for your CV where your city's country may carry one, held until you save, the job-ad languages);
    **What to look for** (the role targets, the best titles found already picked, and your own to add, as pills you can remove; changing them
    chooses the search terms again, which are shown nowhere; and what matters to you, optional, a text box: the kind of employer and job you want and anything you rule out, in your own words; when in doubt, scoring still shows the job);
-   **Master CV**, folded (the CV formatted, with a switch to its Markdown text; what the draft could not find is marked "to fill in", and a click on a marker selects that gap in the text; a file with no text, such as a scanned PDF, is named;
+   **Master CV**, folded (the CV formatted, with a switch to its Markdown text; what the draft could not find is marked "to fill in", and a click on a marker selects that gap in the text; a PDF with no text, such as a scan, is read from pictures of its pages, and a file still with no text is named (with no other source, the draft stops and says so);
    the pages you used become the profile's enrich sources);
    **Stories** (on a first set-up: one story drafted from your CV, to show what a story is. Your CV lists
    what you did; a story tells what was behind it, and the tailor draws on your stories for every application.

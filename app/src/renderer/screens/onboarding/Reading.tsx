@@ -204,7 +204,7 @@ export function Reading({ state, dispatch, onDone, onBack }: Props) {
         </div>
       )}
       {empty.map((s) => (
-        <p key={s.source} className="small muted">{`${s.source}: no text found in this file (a scanned PDF?)`}</p>
+        <p key={s.source} className="small muted">{`${s.source}: no text found in this file, only pictures of it`}</p>
       ))}
     </Frame>
   )

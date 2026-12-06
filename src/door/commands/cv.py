@@ -19,7 +19,7 @@ import click
 from door import i18n
 from door.commands import _common as common
 from door.core import claude_cli, cv_read, cv_sections, migrations, page_reader, profile_loader, utils, workspace
-from door.render import pdf_draft
+from door.render import pdf_draft, pdf_render
 
 _DRAFT_NAME = "cv.draft.md"
 _TEXT_SUFFIXES = {".md", ".markdown", ".txt"}
@@ -47,11 +47,12 @@ _W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 
 
 def _extract_text(path: Path) -> str:
-    """The text of a PDF (`pdf_draft`: icon glyphs left out, level dots said, #266, #313), a DOCX (its paragraphs, symbol-font runs left out, #297) or a Markdown/text file.
+    """The text of a PDF (`pdf_draft`: icon glyphs left out, level dots said, #266, #313; one with no text read by the model from pictures of its pages), a DOCX (its paragraphs, symbol-font runs left out, #297) or a Markdown/text file.
 
     Raises:
         FileNotFoundError: no such file.
         ValueError: another file type.
+        claude_cli.ClaudeError: reading those pictures failed.
     """
     suffix = path.suffix.lower()
     if suffix not in {".pdf", ".docx", *_TEXT_SUFFIXES}:
@@ -59,10 +60,21 @@ def _extract_text(path: Path) -> str:
     if not path.is_file():
         raise FileNotFoundError(f"{path}: no such file")
     if suffix == ".pdf":
-        return pdf_draft.draft_text(path)
-    if suffix == ".docx":
-        return _docx_text(path)
-    return _decode_text_file(path.read_bytes()).strip()
+        text = pdf_draft.draft_text(path)
+        if not _readable(text):  # its letters drawn as shapes ("Print to PDF") or scanned: read pictures of its pages
+            text = claude_cli.ask("cv-transcriber", f"The pages of {path.name}.", feature="cv_pictures",
+                                  images=pdf_render.page_pngs(path))
+    elif suffix == ".docx":
+        text = _docx_text(path)
+    else:
+        text = _decode_text_file(path.read_bytes()).strip()
+    return text if _readable(text) else ""
+
+
+def _readable(text: str) -> bool:
+    """Whether `text` has a letter or a digit: a file of pictures of text reads as nothing or only spaces (an empty
+    string is returned for it, whose `chars` 0 the wizard names)."""
+    return any(c.isalnum() for c in text)
 
 
 _DOCX_PART_MAX = 20 * 1024 * 1024  # a real CV's document.xml is well under 1 MB
@@ -215,7 +227,7 @@ def _draft_cv_core(
         [{"source", "kind", "chars"?}], "provenance", "todos"}``.
 
     Raises:
-        ValueError: no sources, or a file of another type.
+        ValueError: no sources, a file of another type, or only files with no text that can be read.
         FileNotFoundError: a source file is missing.
         ConfigError: an invalid profile/config.json.
         claude_cli.ClaudeError: the `claude -p` call failed or answered
@@ -240,6 +252,11 @@ def _draft_cv_core(
             text = _extract_text(path)
             described.append({"source": source, "kind": "file", "chars": len(text)})
             parts.append(f"Source file {source}:\n<<<\n{text}\n>>>")
+
+    if not urls and not any(d["chars"] for d in described):
+        names = ", ".join(Path(d["source"]).name for d in described)
+        raise ValueError(f"no text could be read in {names}, only pictures of it. Give the file your CV was written "
+                         "in, or a PDF saved from it with Save as PDF.")
 
     # the pages are read first by a call that sees none of the files (#549); the call below has them and no tools
     pages = page_reader.read(urls, model=model, profile_dir=profile_dir)

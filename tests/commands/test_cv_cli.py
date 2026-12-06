@@ -448,3 +448,55 @@ def test_a_todo_goes_with_the_todo_line_it_was_about(env, monkeypatch):
     )
     assert result["markdown"] == "# Ada\n\n## Languages\n\n- English\n"
     assert result["todos"] == ["Add the year of your MSc"]
+
+
+def _picture_reader(monkeypatch, answer, calls):
+    """The model reading pictures of a CV's pages answers `answer`; each call goes to `calls`."""
+    def fake_run(args, *, input=None, feature=None, **_):
+        calls.append({"args": args, "input": input, "feature": feature})
+        return json.dumps({"result": answer})
+    monkeypatch.setattr(claude_cli, "run", fake_run)
+
+
+def test_a_pdf_with_no_text_is_read_from_pictures_of_its_pages(tmp_path, monkeypatch):
+    # "Print to PDF" can draw every letter as shapes: the PDF holds no text at all
+    make_pdf(tmp_path / "cv.pdf", ["", ""])
+    calls = []
+    _picture_reader(monkeypatch, "Jane Doe\njane@example.com", calls)
+    assert cv_cmd._extract_text(tmp_path / "cv.pdf") == "Jane Doe\njane@example.com"
+    [call] = calls
+    assert call["feature"] == "cv_pictures"
+    assert call["args"][call["args"].index("--input-format") + 1] == "stream-json"
+    content = json.loads(call["input"])["message"]["content"]
+    images = [block for block in content if block["type"] == "image"]
+    assert len(images) == 2 and all(block["source"]["media_type"] == "image/png" for block in images)
+
+
+def test_a_pdf_with_text_is_never_sent_as_pictures(env, monkeypatch):
+    calls = []
+    _picture_reader(monkeypatch, "anything", calls)
+    cv_cmd._extract_text(env.tmp / "old-cv.pdf")
+    assert calls == []
+
+
+def test_a_pdf_whose_pictures_hold_no_text_either_reads_as_none(tmp_path, monkeypatch):
+    make_pdf(tmp_path / "cv.pdf", [""])
+    _picture_reader(monkeypatch, "", [])
+    assert cv_cmd._extract_text(tmp_path / "cv.pdf") == ""
+
+
+def test_a_draft_from_files_with_no_text_says_so_and_asks_no_drafter(env, monkeypatch):
+    # a PDF turned into Word: every line is a picture
+    _docx(env.tmp / "cv.docx", [" "])
+    calls = []
+    _answer(monkeypatch, calls=calls)
+    with pytest.raises(ValueError, match="no text could be read in cv.docx"):
+        cv_cmd._draft_cv_core([str(env.tmp / "cv.docx")])
+    assert calls == []
+
+
+def test_a_draft_goes_on_without_a_file_with_no_text_and_names_it(env, monkeypatch):
+    _docx(env.tmp / "cv.docx", [" "])
+    _answer(monkeypatch)
+    result = cv_cmd._draft_cv_core([str(env.tmp / "cv.docx"), str(env.tmp / "old-cv.pdf")])
+    assert [s["chars"] for s in result["sources"]] == [0, len(cv_cmd._extract_text(env.tmp / "old-cv.pdf"))]

@@ -134,10 +134,10 @@ describe('Reading', () => {
 
   it('names a file it found no text in, while it reads on', async () => {
     setup({
-      draft_cv: { ...draft, sources: [{ source: 'scan.pdf', kind: 'file', chars: 0 }, { source: 'cv.txt', kind: 'file', chars: 900 }] },
+      draft_cv: { ...draft, sources: [{ source: 'scan.docx', kind: 'file', chars: 0 }, { source: 'cv.txt', kind: 'file', chars: 900 }] },
       infer_basics: () => new Promise(() => {}),
     })
-    expect(await screen.findByText('scan.pdf: no text found in this file (a scanned PDF?)')).toBeInTheDocument()
+    expect(await screen.findByText('scan.docx: no text found in this file, only pictures of it')).toBeInTheDocument()
     expect(screen.queryByText(/cv\.txt: no text/)).toBeNull()
   })
 

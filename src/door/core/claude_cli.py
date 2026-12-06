@@ -7,6 +7,7 @@ names the directory and every call site passes `env()` — the same plan whether
 The other door runs from a conversation, a terminal or cron.
 """
 
+import base64
 import json
 import os
 import re
@@ -285,6 +286,7 @@ def ask(
     profile_dir: Path | None = None,
     effort: str | None = None,
     mcp_config: dict | None = None,
+    images: list[bytes] | None = None,
 ):
     """One question to the model: the body of `src/door/prompts/<agent>.md` as the system prompt (`fields`
     filled in, see `prompt`), `input` on stdin, no session kept. The tools are always the file's (reviewed in
@@ -294,7 +296,7 @@ def ask(
     as a dict; without, the answer text is returned stripped. Either way the
     answer comes as a stream (`STREAM_ARGS`) whose envelope `run()` returns
     and whose weight it records under `feature`. `effort` is `--effort`. `mcp_config` is the one MCP server the
-    call may use (its `mcp__…` tools named in the allowed tools).
+    call may use (its `mcp__…` tools named in the allowed tools). `images` (PNG) are shown to the model before `input`.
 
     Raises:
         ClaudeError: as `run()`, or an answer that is not a JSON object when a
@@ -314,6 +316,11 @@ def ask(
     else:
         args += ["--tools", ""]
     args.append("--no-session-persistence")
+    if images:
+        blocks = [{"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": base64.b64encode(png).decode()}}
+                  for png in images]
+        args += ["--input-format", "stream-json"]
+        input = json.dumps({"type": "user", "message": {"role": "user", "content": [*blocks, {"type": "text", "text": input}]}})
     if effort:
         args += ["--effort", effort]
     stdout = run(args, feature=feature, input=input, timeout_s=timeout_s, profile_dir=profile_dir)
