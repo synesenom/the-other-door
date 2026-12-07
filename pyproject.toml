@@ -41,7 +41,7 @@ pytest-cov = "*"
 responses = "*"
 genbadge = { extras = ["coverage"], version = "*" }
 pytest-xdist = "*"
-claude-agent-sdk = "0.2.187"
+claude-agent-sdk = "0.2.189"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
